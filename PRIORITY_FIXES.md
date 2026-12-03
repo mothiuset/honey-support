@@ -96,3 +96,4 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 ## Propuestas relacionadas
 
 - [Windows Update](PROPOSAL-WINDOWS-UPDATE.md)
+- [OneDrive: diagnóstico y recuperación de sincronización](PROPOSAL-ONEDRIVE-SYNC.md) — feature pendiente; prioridad por definir.
