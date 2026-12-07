@@ -5,6 +5,7 @@ import {
   selectActionPanel,
   selectActionToasts,
   startPanelAction,
+  stopRun,
   useAppDispatch,
   useAppSelector,
 } from '@/presentation/store'
@@ -23,6 +24,7 @@ export function useActionLayer() {
     start: () => void dispatch(startPanelAction()),
     close: () => void dispatch(closeActionPanel()),
     cancel: (runId: string) => void dispatch(cancelAction(runId)),
+    stop: (runId: string) => void dispatch(stopRun(runId)),
     dismiss: (id: number) => dispatch(actionsActions.toastDismissed(id)),
   }
 }

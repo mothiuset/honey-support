@@ -238,6 +238,9 @@ las anteriores se conservan.
   reinicio: un paso automático se cumple ejecutándolo. **Omitir** sirve para cualquiera y queda
   dicho que lo omitió usted. El resultado distingue lo comprobado por Honey Support de lo que
   usted confirmó, y un proceso que espera al técnico nunca dice «hecho».
+- Mientras un proceso corre, **Detener después de este paso** deja terminar el paso en curso y se
+  detiene limpio: nada queda a medias y **Continuar** sigue desde el siguiente. **Cancelar** corta
+  ahora, y el paso interrumpido avisa que pudo quedar a medias.
 - Una ejecución terminada ya no ofrece acciones. Una cancelada guarda lo hecho y el paso
   interrumpido avisa que pudo quedar a medias. Una ejecución solo continúa en el equipo donde
   empezó y con la misma definición, aunque después guarde otra versión.

@@ -227,3 +227,99 @@ def test_a_run_keeps_the_exact_definition_it_started_with(service: ProcedureServ
     resumed = service.procedure_of(service.run(run.id))
     assert [s.id for s in resumed.steps] == [s.id for s in template.steps]
     assert resumed.name == template.name
+
+
+class StoppingCtx(Ctx):
+    """El técnico pide «detener después de este paso» mientras corre el primero."""
+
+    def __init__(self, after: int) -> None:
+        super().__init__()
+        self.after = after
+        self.seen = 0
+
+    def stop_requested(self) -> bool:
+        return self.seen >= self.after
+
+    def progress(self, *_args: object) -> None:
+        self.seen += 1
+
+
+def test_stop_after_the_current_step_is_clean_and_resumable(service: ProcedureService) -> None:
+    """PF-010: detener no corta el paso en curso, no lo marca a medias y se reanuda sin repetir."""
+    procedure = service.save(
+        {
+            "slug": "tres",
+            "name": "Tres",
+            "steps": [
+                {"id": "uno", "kind": "verify_file", "title": "Uno"},
+                {"id": "dos", "kind": "verify_file", "title": "Dos"},
+                {"id": "tres", "kind": "verify_file", "title": "Tres"},
+            ],
+        }
+    )
+    executor = Executor()
+    run = service.advance(service.begin(procedure, None), executor, StoppingCtx(after=1))  # type: ignore[arg-type]
+    assert executor.calls == ["uno"]
+    assert run.record("uno").state is StepState.OK
+    assert run.record("dos").state is StepState.PENDING
+    assert run.record("dos").detail is None  # no quedó «a medias»: no empezó
+    assert not run.cancelled
+    assert run.status(procedure) is ProcedureStatus.PENDING
+    assert _continue(report(procedure, run)) == ["Continuar el proceso"]
+
+    run = service.advance(run, executor, Ctx())  # type: ignore[arg-type]
+    assert executor.calls == ["uno", "dos", "tres"]
+    assert run.finished
+
+
+def test_engine_stop_is_only_for_stoppable_tools(tmp_path: Path) -> None:
+    import time
+
+    from honey_support.application.support.engine import SupportEngine
+    from honey_support.application.support.ports import SupportEnvironment
+    from honey_support.domain.support import Risk, RunStatus
+    from honey_support.infrastructure.support.base import SupportTool, step, tool
+
+    def slow(_params: dict[str, object], ctx: object) -> ToolResult:
+        for _ in range(200):
+            if ctx.stop_requested():  # type: ignore[attr-defined]
+                return ToolResult(text="detenido")
+            time.sleep(0.01)
+        return ToolResult(text="completo")
+
+    tools = [
+        SupportTool(
+            tool("t.stop", "Prueba", "Detenible", "x", Risk.READ, stoppable=True),
+            lambda _p, _e: [step("x")],
+            slow,
+        ),  # type: ignore[arg-type]
+        SupportTool(
+            tool("t.plain", "Prueba", "Normal", "x", Risk.READ), lambda _p, _e: [step("x")], slow
+        ),  # type: ignore[arg-type]
+    ]
+
+    class Journal:
+        def save(self, _run: object) -> None: ...
+        def load(self, _id: str) -> None: ...
+        def recent(self, _limit: int, _tool: str | None = None) -> list[object]:
+            return []
+
+    engine = SupportEngine(
+        tools, Journal(), lambda: SupportEnvironment(tmp_path, None, False, None)
+    )  # type: ignore[arg-type]
+    stoppable = engine.start(engine.plan("t.stop", {}).id, confirmed=True)
+    plain = engine.start(engine.plan("t.plain", {}).id, confirmed=True)
+    assert engine.snapshot(stoppable.id).stoppable
+    assert engine.request_stop(stoppable.id)
+    assert (
+        engine.snapshot(stoppable.id).status is not RunStatus.RUNNING
+        or engine.snapshot(stoppable.id).stop_requested
+    )
+    assert not engine.request_stop(plain.id)
+    deadline = time.monotonic() + 10
+    while engine.snapshot(stoppable.id).status is RunStatus.RUNNING:
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    result = engine.snapshot(stoppable.id).result
+    assert result is not None and result.text == "detenido"
+    engine.cancel(plain.id)

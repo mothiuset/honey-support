@@ -109,7 +109,9 @@ export function ToolRunner({ tool, given, auto }: ToolRunnerProps) {
       {run && runner.previous ? (
         <Changes before={runner.previous} after={run} />
       ) : null}
-      {run ? <RunView run={run} onCancel={runner.cancel} /> : null}
+      {run ? (
+        <RunView run={run} onCancel={runner.cancel} onStop={runner.stop} />
+      ) : null}
       {/* Si algo no se logró, revisar de nuevo muestra el estado actual y lo que falta. */}
       {run && !running && !isRead && run.status !== 'succeeded' ? (
         <Toolbar>

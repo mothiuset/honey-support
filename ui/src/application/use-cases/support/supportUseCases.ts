@@ -51,6 +51,7 @@ export function createSupportUseCases({
       outcome(() => gateway.supportStart(plan.id, confirmed)),
     run: (runId) => gateway.supportRun(runId),
     cancel: (runId) => gateway.supportCancel(runId),
+    stop: (runId) => gateway.supportStop(runId),
     history: () => gateway.supportHistory(),
     versions: (tool) => gateway.supportVersions(tool),
     changed: (runId) => gateway.supportChanged(runId),

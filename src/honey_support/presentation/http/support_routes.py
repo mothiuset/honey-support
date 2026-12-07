@@ -144,6 +144,9 @@ def support_routes(engine: SupportEngine, procedures: ProcedureService) -> list[
     async def cancel(request: Request) -> Any:
         return {"cancelled": engine.cancel(request.path_params["run_id"])}
 
+    async def stop(request: Request) -> Any:
+        return {"stopping": engine.request_stop(request.path_params["run_id"])}
+
     async def procedure_catalog(_: Request) -> Any:
         return _dump(procedures.catalog())
 
@@ -175,6 +178,7 @@ def support_routes(engine: SupportEngine, procedures: ProcedureService) -> list[
         Route("/api/support/runs", _guarded(runs)),
         Route("/api/support/runs/{run_id:str}", _guarded(run)),
         Route("/api/support/runs/{run_id:str}/cancel", _guarded(cancel), methods=["POST"]),
+        Route("/api/support/runs/{run_id:str}/stop", _guarded(stop), methods=["POST"]),
         Route("/api/support/runs/{run_id:str}/changed", _guarded(changed)),
         Route("/api/procedures", _guarded(procedure_catalog)),
         Route("/api/procedures", _guarded(procedure_save), methods=["POST"]),

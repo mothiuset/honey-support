@@ -193,6 +193,9 @@ export interface Run {
   readonly elevated: boolean | null
   /** Huella del estado que leyó una consulta: si cambia, el resultado quedó atrás. */
   readonly fingerprint?: string | null
+  /** Admite «Detener después de este paso» y si ya se pidió. */
+  readonly stoppable?: boolean
+  readonly stopRequested?: boolean
 }
 
 // --- Procesos de instalación ----------------------------------------------------------------

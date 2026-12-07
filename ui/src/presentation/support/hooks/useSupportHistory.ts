@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import {
   cancelRun,
+  stopRun,
   closeTool,
   loadSupportHistory,
   openRun,
@@ -35,5 +36,6 @@ export function useSupportHistory() {
     runId,
     run: run && run.id === runId ? run : null,
     cancel: (id: string) => void dispatch(cancelRun(id)),
+    stop: (id: string) => void dispatch(stopRun(id)),
   }
 }

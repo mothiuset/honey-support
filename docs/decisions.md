@@ -314,6 +314,9 @@ omitidos y terminada. «Ejecutando» y «Cancelando» son de la acción en curso
   verificaciones engañaría (antes, sin verificaciones, una acción de cambio se mostraba «Hecho y
   verificado» aunque esperara al técnico). `ActionLink.when` ofrece una acción solo en las filas
   donde vale; una ejecución terminada no ofrece ninguna.
+- «Detener después de este paso» es una parada suave del motor (`RunContext.stop_requested`,
+  `POST /api/support/runs/{id}/stop`), solo para herramientas `stoppable`: la herramienta la mira
+  entre pasos. «Cancelar» sigue matando el árbol de procesos al instante.
 - El índice de acciones (`indice.jsonl`) es una caché: no se lee como registro, sus líneas
   dañadas se descartan reescribiéndolo de una vez, y si falta se rehace desde los registros.
 

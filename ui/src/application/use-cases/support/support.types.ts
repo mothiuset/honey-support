@@ -38,6 +38,7 @@ export interface SupportUseCases {
   start(plan: Plan, confirmed: boolean): Promise<SupportOutcome<Run>>
   run(runId: string): Promise<Run>
   cancel(runId: string): Promise<void>
+  stop(runId: string): Promise<void>
   history(): Promise<readonly Run[]>
   versions(tool: string): Promise<readonly Run[]>
   changed(runId: string): Promise<boolean | null>

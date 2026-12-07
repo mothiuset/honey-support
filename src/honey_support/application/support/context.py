@@ -48,6 +48,14 @@ class RunContext:
         self._secrets = [s for s in secrets if s]
         self.log: list[LogEntry] = []
         self.progress_state = Progress()
+        self._stop = threading.Event()
+
+    def request_stop(self) -> None:
+        self._stop.set()
+
+    def stop_requested(self) -> bool:
+        """El técnico pidió detener al terminar el paso actual (no cortar ahora)."""
+        return self._stop.is_set()
 
     def _redact(self, text: str) -> str:
         for secret in self._secrets:

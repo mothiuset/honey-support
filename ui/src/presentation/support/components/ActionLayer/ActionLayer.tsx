@@ -144,7 +144,7 @@ export function ActionLayer() {
             />
           ) : null}
           {run && !finished ? (
-            <RunView run={run} onCancel={layer.cancel} />
+            <RunView run={run} onCancel={layer.cancel} onStop={layer.stop} />
           ) : null}
           {run && finished ? <Verdict run={run} /> : null}
           {run?.result?.summary.length ? (
@@ -155,7 +155,7 @@ export function ActionLayer() {
           ) : null}
           {/* Cuándo fue y el registro: al final, plegado salvo que algo haya fallado. */}
           {run && finished ? (
-            <RunView run={run} onCancel={layer.cancel} />
+            <RunView run={run} onCancel={layer.cancel} onStop={layer.stop} />
           ) : null}
           {finished ? (
             <footer className={styles.foot}>
