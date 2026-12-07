@@ -52,6 +52,9 @@ function Emit($value) {
 }
 """
 
+# Para otros scripts de PowerShell del producto: la misma salida en ASCII.
+ASCII_EMIT = _EMIT
+
 _CIM_SCRIPT = (
     r"""
 $ErrorActionPreference = 'Stop'
