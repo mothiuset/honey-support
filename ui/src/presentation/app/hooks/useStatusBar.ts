@@ -31,5 +31,7 @@ export function useStatusBar() {
     version: sequence ? `v${String(sequence)}` : null,
     task,
     folder: summary?.directory ?? status?.workspace.directory ?? null,
+    executable: status?.executable ?? null,
+    legacyData: status?.dataSource === 'legacy',
   }
 }

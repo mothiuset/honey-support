@@ -92,6 +92,8 @@ class AppCallbacks:
     is_elevated: Callable[[], bool | None] = lambda: None
     # Diálogo de Windows para elegir una carpeta o un archivo: (tipo, título, filtro) → ruta.
     pick_path: Callable[[str, str, str | None], str | None] = lambda _k, _t, _f: None
+    # Qué copia es esta: ruta del ejecutable y si usa la carpeta de datos de Honey Check.
+    instance: Callable[[], dict[str, str]] = lambda: {}
 
 
 def _interface_root() -> Traversable:
@@ -295,6 +297,8 @@ def create_app(
             "service": "running",
             "appVersion": app_version,
             "isElevated": callbacks.is_elevated(),
+            "executable": callbacks.instance().get("executable"),
+            "dataSource": callbacks.instance().get("dataSource", "current"),
             "currentDevice": (
                 {
                     "deviceKey": current.device_key,

@@ -152,3 +152,88 @@ class TestLogging:
             handler.close()
         shutil.rmtree(setup.directory, ignore_errors=True)
         logging.getLogger("prueba").error("no debe lanzar excepción")
+
+
+_PRIMARY = """
+import sys, threading
+from honey_support.infrastructure.windows.instance import SingleInstance
+instance = SingleInstance(sys.argv[1], ())
+assert instance.acquire()
+instance.publish({"pid": 0, "executable": "E:/HoneySupport.exe", "data": sys.argv[2]})
+done = threading.Event()
+instance.watch_activation(lambda: print("activada", flush=True), done.set)
+print("lista", flush=True)
+done.wait(30)
+instance.release()
+print("cerrada", flush=True)
+"""
+
+
+class TestTwoCopies:
+    """PF-002: dos copias (por ejemplo C: y una USB) en procesos reales, con nombres de prueba."""
+
+    def _primary(self, name: str, data: Path):  # type: ignore[no-untyped-def]
+        import subprocess
+        import sys
+
+        process = subprocess.Popen(  # noqa: S603
+            [sys.executable, "-c", _PRIMARY, name, str(data)],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        assert process.stdout is not None
+        assert process.stdout.readline().strip() == "lista"
+        return process
+
+    def _args(self, base: Path, choice: str):  # type: ignore[no-untyped-def]
+        import argparse
+
+        return argparse.Namespace(output_dir=base, on_conflict=choice)
+
+    def test_replace_closes_the_other_copy_and_takes_over(self, tmp_path: Path) -> None:
+        from honey_support.app import _resolve_conflict
+
+        name = unique_name()
+        process = self._primary(name, tmp_path / "usb" / "HoneySupport-datos")
+        mine = SingleInstance(name, ())
+        try:
+            assert mine.acquire() is False
+            info = mine.existing_info()
+            assert info is not None and info["executable"] == "E:/HoneySupport.exe"
+            assert _resolve_conflict(self._args(tmp_path / "c", "replace"), mine) is True
+            assert process.wait(15) == 0
+            assert process.stdout is not None and "cerrada" in process.stdout.read()
+        finally:
+            mine.release()
+            if process.poll() is None:
+                process.kill()
+
+    def test_use_open_only_brings_it_forward(self, tmp_path: Path) -> None:
+        from honey_support.app import _resolve_conflict
+
+        name = unique_name()
+        process = self._primary(name, tmp_path / "usb" / "HoneySupport-datos")
+        mine = SingleInstance(name, ())
+        try:
+            assert mine.acquire() is False
+            assert _resolve_conflict(self._args(tmp_path / "c", "use-open"), mine) is False
+            assert process.stdout is not None
+            assert process.stdout.readline().strip() == "activada"
+            assert process.poll() is None  # sigue abierta
+        finally:
+            process.kill()
+
+    def test_same_data_never_asks(self, tmp_path: Path) -> None:
+        from honey_support.app import _resolve_conflict
+
+        name = unique_name()
+        process = self._primary(name, tmp_path / "HoneySupport-datos")
+        mine = SingleInstance(name, ())
+        try:
+            assert mine.acquire() is False
+            # «cancel» se ignoraría: con los mismos datos se trae al frente sin preguntar.
+            assert _resolve_conflict(self._args(tmp_path, "cancel"), mine) is False
+            assert process.stdout is not None
+            assert process.stdout.readline().strip() == "activada"
+        finally:
+            process.kill()

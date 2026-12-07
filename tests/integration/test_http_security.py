@@ -460,6 +460,8 @@ class TestElevation:
         harness = Harness(tmp_path, elevated=True)
         harness.login()
         assert harness.client.get("/api/status").json()["isElevated"] is True
+        status = harness.client.get("/api/status").json()
+        assert status["dataSource"] == "current" and "executable" in status
         assert harness.post("/api/elevate").status_code == 409
         assert harness.elevations == 0
 

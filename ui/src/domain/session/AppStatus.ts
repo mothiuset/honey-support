@@ -43,6 +43,10 @@ export interface AppStatus {
   readonly service: string
   readonly appVersion: string
   readonly isElevated: boolean | null
+  /** Ruta del ejecutable de esta copia (varias copias pueden estar en USB distintas). */
+  readonly executable?: string | null
+  /** `legacy` si usa la carpeta de datos de Honey Check, donde estaba. */
+  readonly dataSource?: 'current' | 'legacy'
   readonly currentDevice: {
     readonly deviceKey: string
     readonly identityBasis: string
