@@ -153,6 +153,34 @@ def test_procedures_list_templates_and_save_a_version(page: Page) -> None:
     expect(page.get_by_text("no es JSON válido")).to_be_visible()
 
 
+def test_a_procedure_waiting_for_the_technician_is_not_reported_as_done(page: Page) -> None:
+    """PF-004/PF-005: «0 de N» esperando al técnico no dice «Hecho y verificado» y solo ofrece
+    marcar el paso que sigue."""
+    open_view(page, "Procesos de instalación")
+    page.get_by_role("button", name="Nuevo proceso").click()
+    page.get_by_label("Definición del proceso en JSON").fill(
+        """{"slug": "espera-tecnico", "name": "Espera al técnico", "steps": [
+        {"id": "token", "kind": "manual", "title": "Conectar el token"},
+        {"id": "archivo", "kind": "verify_file", "title": "Comprobar la carpeta",
+         "params": {"path": "C:\\\\"}}]}"""
+    )
+    page.get_by_role("button", name="Guardar versión").click()
+    expect(page.get_by_text("como versión 1.")).to_be_visible()
+    go(page, "#soporte?tool=procedure.run&procedure=espera-tecnico")
+    page.get_by_role("button", name="Revisar antes de hacerlo").click()
+    page.get_by_role("button", name="Ejecutar proceso").last.click()
+    verdict = page.get_by_role("status").filter(has_text="Espera al técnico")
+    expect(verdict).to_contain_text("Espera al técnico en «Conectar el token». 0 de 2 pasos.")
+    expect(page.get_by_text("Hecho y verificado.")).to_have_count(0)
+    steps = page.locator('[data-table="pasos"]')
+    expect(steps.get_by_role("link", name="Marcar como hecho")).to_have_count(1)
+    expect(
+        steps.locator("tbody tr").filter(has_text="Comprobar la carpeta").get_by_role("link")
+    ).to_have_count(0)
+    expect(page.locator('[data-table="continuar"]')).to_have_count(0)
+    shot(page, "36-proceso-espera-tecnico")
+
+
 def test_printer_and_program_rows_link_to_support(page: Page) -> None:
     page.get_by_role("button", name="Analizar equipo").click()
     expect(page.locator('[data-part="plate-name"]')).to_have_text("PC-FICTICIO-01", timeout=30000)

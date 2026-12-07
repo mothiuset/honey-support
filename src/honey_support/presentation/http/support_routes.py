@@ -158,7 +158,14 @@ def support_routes(engine: SupportEngine, procedures: ProcedureService) -> list[
         return {"removed": await run_in_threadpool(procedures.remove, request.path_params["slug"])}
 
     async def procedure_runs(_: Request) -> Any:
-        return _dump(procedures.runs(50))
+        # Liviana: sin la definición guardada, con el estado global calculado en el servidor.
+        return [
+            {
+                **run.model_dump(mode="json", by_alias=True, exclude={"procedure"}),
+                "status": procedures.status_of(run).value,
+            }
+            for run in procedures.runs(50)
+        ]
 
     return [
         Route("/api/support/tools", _guarded(tools)),

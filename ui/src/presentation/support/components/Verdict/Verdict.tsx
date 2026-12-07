@@ -30,6 +30,9 @@ export function outcomeOf(run: Run): Outcome | null {
       text: run.error ? `No se pudo: ${run.error}` : 'No se pudo.',
     }
   }
+  // La herramienta sabe más que una cuenta de verificaciones (un proceso que espera al técnico).
+  const declared = run.result?.outcome
+  if (declared) return { status: declared.status, text: declared.text }
   const checks = (run.result?.checks ?? []).filter(
     (c) => c.status !== 'skipped',
   )

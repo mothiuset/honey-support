@@ -84,6 +84,8 @@ export interface ActionLink {
   readonly label: string
   readonly params: Readonly<Record<string, string>>
   readonly tone: Tone
+  /** En una tabla, se ofrece solo en las filas donde este campo es verdadero. */
+  readonly when?: string | null
 }
 
 export interface Check {
@@ -153,6 +155,11 @@ export interface ToolResult {
   readonly files: readonly FileRef[]
   readonly text: string | null
   readonly verified: boolean | null
+  /** El veredicto en una frase cuando la herramienta lo sabe mejor que sus verificaciones. */
+  readonly outcome?: {
+    readonly status: CheckStatus
+    readonly text: string
+  } | null
 }
 
 export type RunStatus =
@@ -236,6 +243,21 @@ export interface ProcedureRun {
     readonly detail: string | null
   }[]
   readonly finished: boolean
+  readonly status?: ProcedureStatus
+}
+
+export type ProcedureStatus =
+  | 'pending'
+  | 'waiting'
+  | 'reboot_pending'
+  | 'failed'
+  | 'cancelled'
+  | 'finished_with_skips'
+  | 'finished'
+
+/** Si una acción de tabla se ofrece en esta fila (`when` apunta a un campo verdadero). */
+export function offeredIn(link: ActionLink, row: ResultRow): boolean {
+  return !link.when || row[link.when] === true
 }
 
 // --- Reglas ---------------------------------------------------------------------------------
