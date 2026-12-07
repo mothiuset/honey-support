@@ -80,7 +80,9 @@ def test_forbidden_mechanisms_are_absent(forbidden: str) -> None:
     allowed = ELEVATION_ONLY if forbidden in {r"\brunas\b", r"ShellExecute"} else set()
     if forbidden.startswith("Set-GPRegistryValue"):
         # Registry.pol dañado: solo el solucionador de directivas lo respalda y renombra.
-        allowed = {"policies.py"}
+        # wupolicy.py lo lee para decir de qué GPO viene una restricción; nunca escribe
+        # (test_policy_reader_never_writes).
+        allowed = {"policies.py", "wupolicy.py"}
     offenders = [p.name for p in SOURCES if pattern.search(code_of(p)) and p.name not in allowed]
     assert offenders == []
 
@@ -258,3 +260,17 @@ def test_instant_tools_have_nothing_to_review() -> None:
     for definition in instant:
         assert definition.risk is not Risk.DESTRUCTIVE, definition.id
         assert not definition.requires_admin, definition.id
+
+
+def test_policy_reader_never_writes() -> None:
+    """El lector de restricciones de Windows Update solo lee directivas y Registry.pol."""
+    reader = next(p for p in SOURCES if p.name == "wupolicy.py")
+    code = code_of(reader)
+    writes = re.compile(
+        r"write_(bytes|text)|\.open\([^)]*['\"][wax+]|\b(rename|replace|unlink|rmtree)\(|"
+        r"winreg\.(Set|Create|Delete)|reg(\.exe)?\"?\s*,\s*\"(add|delete|import)|"
+        r"\.command\(|subprocess",
+        re.IGNORECASE,
+    )
+    assert writes.findall(code) == []
+    assert "KEY_WRITE" not in code and "KEY_ALL_ACCESS" not in code

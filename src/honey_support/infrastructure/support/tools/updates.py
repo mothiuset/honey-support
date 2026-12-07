@@ -25,10 +25,19 @@ from urllib.parse import urlparse
 
 from honey_support.application.ports import CancelToken
 from honey_support.application.support.ports import CommandOutput, SupportEnvironment, ToolContext
-from honey_support.domain.support import Check, CheckStatus, Risk, ToolResult
+from honey_support.domain.support import ActionLink, Check, CheckStatus, Risk, Tone, ToolResult
+from honey_support.domain.update_policies import (
+    AREA_LABELS,
+    ORIGIN_GUIDANCE,
+    ORIGIN_LABELS,
+    Area,
+    Origin,
+    Restriction,
+)
 from honey_support.infrastructure.windows.netdiag import tcp_port_open
 
-from ..base import Params, SupportTool, fact, link, step, tool
+from .. import wupolicy
+from ..base import Params, SupportTool, col, fact, link, step, table, tool
 from ..runner import tool_path
 from ..winops import powershell
 
@@ -65,6 +74,8 @@ _CODES: dict[int, tuple[str, str | None]] = {
     0x80244022: ("El servidor de actualizaciones está ocupado; reintente más tarde", None),
     0x8024401C: ("El servidor de actualizaciones no respondió a tiempo", None),
     0x80070643: ("Falló el instalador de la actualización (MSI o .NET)", "cache"),
+    0x8024002E: ("Una directiva de la empresa deshabilita Windows Update en este equipo", None),
+    0x80240025: ("Una directiva de la empresa quita el acceso a Windows Update", None),
     0x80073D02: ("Una aplicación de la Tienda no se actualizó porque estaba abierta", None),
     0x80073CF9: ("Una aplicación de la Tienda no se pudo instalar", None),
 }
@@ -254,10 +265,15 @@ class Finding:
     detail: str
     fix: str | None = None
     technical: str | None = None
+    action: ActionLink | None = None
 
     def check(self) -> Check:
         return Check(
-            label=self.label, status=self.status, detail=self.detail, technical=self.technical
+            label=self.label,
+            status=self.status,
+            detail=self.detail,
+            technical=self.technical,
+            fix=self.action,
         )
 
 
@@ -322,14 +338,34 @@ def diagnose(env: SupportEnvironment) -> Diagnosis:
                 f"Las actualizaciones vienen de {policy.wsus}, no de Microsoft.",
             )
         )
-    if policy.user_access_blocked:
+    reading = read_policies(env)
+    see = link("updates.policies", "Ver restricciones y su origen", Tone.NEUTRAL)
+    for area in (Area.ACCESS, Area.AUTOMATIC):
+        found_here = [r for r in reading.restrictions if r.area is area]
+        if not found_here:
+            continue
+        first = found_here[0]
+        origin = _origin_text(first)
+        blocking = any(r.blocks for r in found_here)
         add(
             Finding(
-                "access",
-                "Acceso del usuario bloqueado",
+                area.value,
+                f"{AREA_LABELS[area]}: restringido por directiva",
+                CheckStatus.WARN if blocking else CheckStatus.INFO,
+                f"{first.meaning} ({origin}). Es una decisión administrativa: Honey Support no "
+                "la cambia ni la rodea; renovar la caché o reparar componentes no la resuelve.",
+                technical=", ".join(f"{r.name}={r.value}" for r in found_here),
+                action=see,
+            )
+        )
+    if reading.unreadable:
+        add(
+            Finding(
+                "origin",
+                "Origen de las directivas",
                 CheckStatus.INFO,
-                "Una directiva oculta Windows Update al usuario; Honey Support igual puede "
-                "buscar e instalar como administrador.",
+                "No se pudo leer " + ", ".join(reading.unreadable) + ": su origen queda como "
+                "desconocido, no como ausente.",
             )
         )
 
@@ -408,6 +444,103 @@ def diagnose(env: SupportEnvironment) -> Diagnosis:
             )
         )
     return found
+
+
+def read_policies(env: SupportEnvironment) -> wupolicy.PolicyReading:
+    try:
+        return wupolicy.read(env.user)
+    except OSError as error:  # una lectura que falla no es «sin restricciones»
+        return wupolicy.PolicyReading(unreadable=[f"las directivas ({error})"])
+
+
+def _origin_text(item: Restriction) -> str:
+    if item.origin is Origin.DOMAIN and item.source:
+        return f"GPO de dominio «{item.source}»"
+    return ORIGIN_LABELS[item.origin].lower() if item.origin is not Origin.MDM else "MDM"
+
+
+def _policies(_params: Params, ctx: ToolContext) -> ToolResult:
+    reading = read_policies(ctx.env)
+    found = reading.restrictions
+    rows = [
+        {
+            "id": f"{r.scope}-{r.name}",
+            "area": AREA_LABELS[r.area],
+            "label": r.label,
+            "meaning": r.meaning,
+            "value": str(r.value),
+            "scope": r.scope,
+            "origin": _origin_text(r),
+            "link": r.link or "",
+            "manage": ORIGIN_GUIDANCE[r.origin],
+        }
+        for r in found
+    ]
+    blocking = [r for r in found if r.blocks]
+    checks = [
+        Check(
+            label="Buscar actualizaciones",
+            status=CheckStatus.FAIL if blocking else CheckStatus.OK,
+            detail=(
+                "; ".join(f"{r.meaning} ({_origin_text(r)})" for r in blocking)
+                if blocking
+                else "Ninguna directiva impide buscar e instalar como administrador"
+            ),
+        ),
+        *[
+            Check(
+                label=AREA_LABELS[area],
+                status=CheckStatus.WARN if any(r.area is area for r in found) else CheckStatus.OK,
+                detail="; ".join(r.meaning for r in found if r.area is area)
+                or "Sin directivas que lo cambien",
+            )
+            for area in (Area.ACCESS, Area.AUTOMATIC, Area.SOURCE, Area.DRIVERS)
+        ],
+    ]
+    if reading.unreadable:
+        checks.append(
+            Check(
+                label="Origen",
+                status=CheckStatus.WARN,
+                detail="No se pudo leer "
+                + ", ".join(reading.unreadable)
+                + ": esas directivas quedan como de origen desconocido.",
+            )
+        )
+    return ToolResult(
+        summary=[
+            fact("Directivas que cambian algo", str(len(found))),
+            fact(
+                "Impiden actualizar",
+                str(len(blocking)),
+                Tone.BAD if blocking else Tone.OK,
+            ),
+            fact("Fuentes leídas", str(reading.sources)),
+        ],
+        checks=checks,
+        tables=[
+            table(
+                "restricciones",
+                "Directivas de Windows Update",
+                [
+                    col("label", "Directiva"),
+                    col("meaning", "Qué hace"),
+                    col("origin", "Origen"),
+                    col("area", "Área", priority=2),
+                    col("value", "Valor", priority=2),
+                    col("scope", "Ámbito", priority=3),
+                    col("link", "Vínculo de la GPO", priority=3),
+                    col("manage", "Cómo se cambia", priority=2),
+                ],
+                rows,
+                "id",
+            )
+        ],
+        text=(
+            "Honey Support no escribe directivas. Para cambiarlas, el administrador las ajusta en "
+            "su origen (GPMC, gpedit.msc o la consola MDM) y después se vuelve a revisar aquí."
+        ),
+    )
 
 
 # --- Revisión y arreglos -------------------------------------------------------------------------
@@ -606,4 +739,27 @@ updates = SupportTool(
     review=_review,
 )
 
-TOOLS = [updates]
+policies_tool = SupportTool(
+    tool(
+        "updates.policies",
+        "Sistema",
+        "Restricciones de Windows Update",
+        "Qué directivas cambian Windows Update en este equipo (acceso, automáticas, origen, "
+        "controladores, aplazamientos y pausas), qué hacen y de dónde vienen: GPO de dominio con "
+        "su nombre, directiva local o MDM. Solo lectura: no cambia ninguna.",
+        Risk.READ,
+    ),
+    lambda _p, _e: [
+        step(
+            "Directivas efectivas del equipo y del usuario",
+            r"reg query HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate /s",
+        ),
+        step(
+            "Origen: lo que guardó la directiva local, cada GPO aplicada y MDM (solo lectura)",
+            "gpresult /h informe.html",
+        ),
+    ],
+    _policies,
+)
+
+TOOLS = [updates, policies_tool]

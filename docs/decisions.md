@@ -333,6 +333,23 @@ omitidos y terminada. «Ejecutando» y «Cancelando» son de la acción en curso
   nuevo; se borra al terminar bien y queda como evidencia si falla.
 - Todo instalador (paquete o suelto) corre desde su propia carpeta, no desde System32.
 
+## Restricciones de Windows Update: diagnosticar, no editar (propuesta, entrega 1)
+
+Se implementa solo la primera entrega de la propuesta de Windows Update. La edición de directivas
+locales (entrega 3) sigue fuera: exige una decisión explícita que hoy no existe, y AGENTS.md
+prohíbe escribir directivas.
+
+- Catálogo cerrado en `domain/update_policies.py` con el significado de cada valor. «No
+  configurada» (no existe) y «deshabilitada» (0) se distinguen; un 0 no se muestra como
+  restricción.
+- El origen se afirma con evidencia: el `Registry.pol` de una GPO aplicada (copia en
+  `Group Policy\History`, nombre y vínculo del historial de la extensión de Registro), el de la
+  directiva local o la configuración MDM. Sin evidencia, «desconocido o residual»; una fuente
+  ilegible se nombra, no se toma como ausencia.
+- Sin `gpresult` ni RSoP por texto: dependen del idioma y de la conexión al dominio.
+- «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
+  propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
+
 ## Finales de línea fijos y Prettier dentro de `ui/`
 
 `.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon

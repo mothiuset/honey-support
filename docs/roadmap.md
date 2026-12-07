@@ -31,6 +31,9 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- **Restricciones de Windows Update**: cada directiva, qué hace y de dónde viene (GPO de dominio,
+  local, MDM o desconocido), sin cambiar ninguna; el solucionador no propone caché ni DISM cuando
+  la causa es administrativa.
 - Paquetes `.zip` y `.7z` autorizados en los procesos: revisión sin extraer, extracción segura,
   firma del instalador, cuarentena o bloqueo detectados sin sortearlos.
 - Procesos de instalación con estados honestos: espera al técnico, falta reiniciar, fallo,

@@ -61,7 +61,9 @@ Límites que ninguna herramienta cruza:
 
 - Claves de directivas (`...\Policies\...`) en cualquier colmena: se leen, pero nunca se
   escriben ni se borran. Tampoco las claves raíz del sistema (`HKLM\SYSTEM`, `SAM`, `SECURITY`…).
-- `Registry.pol` nunca se escribe. La única excepción es un archivo dañado (cabecera distinta de
+- `Registry.pol` nunca se escribe. «Restricciones de Windows Update» lo lee (la directiva local y
+  la copia de cada GPO aplicada en `%ProgramData%\Microsoft\Group Policy\History`) solo para
+  decir de dónde viene una directiva; `test_policy.py` exige que ese lector no escriba nada. La única excepción es un archivo dañado (cabecera distinta de
   `PReg` versión 1, o el evento 1096 de Windows): «Las directivas no se aplican» lo copia a
   `respaldos` y lo renombra para que Windows lo genere de nuevo desde el dominio.
   `test_policy.py` lo exige.
