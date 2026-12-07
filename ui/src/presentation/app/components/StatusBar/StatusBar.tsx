@@ -56,11 +56,23 @@ export function StatusBar() {
         )}
       </span>
       {bar.folder ? (
-        <span className={styles.item} data-role="folder">
+        <span
+          className={styles.item}
+          data-role="folder"
+          title={bar.executable ? `Ejecutable: ${bar.executable}` : undefined}
+        >
           <span className={styles.label}>Carpeta</span>
           <span className={styles.path} title={bar.folder}>
             {bar.folder}
           </span>
+          {bar.legacyData ? (
+            <span
+              className={styles.pill}
+              title="Usa la carpeta de datos de Honey Check, donde estaba; nada se movió"
+            >
+              Datos de Honey Check
+            </span>
+          ) : null}
           <button
             type="button"
             className={styles.link}

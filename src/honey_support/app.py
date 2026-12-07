@@ -17,7 +17,11 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from honey_support import __version__
-from honey_support.application.ports import SavedInventory, data_directory
+from honey_support.application.ports import (
+    LEGACY_DATA_DIR_NAMES,
+    SavedInventory,
+    data_directory,
+)
 from honey_support.application.scan import ScanAlreadyRunning, ScanCoordinator, ScanState
 from honey_support.application.service import InventoryService
 from honey_support.composition import (
@@ -59,6 +63,10 @@ from honey_support.presentation.tray import TrayActions, TrayIcon
 log = logging.getLogger("honey_support")
 
 _MB_ICONERROR = 0x10
+_MB_YESNOCANCEL = 0x03
+_MB_ICONWARNING = 0x30
+_IDYES = 6
+_IDNO = 7
 _EXIT_OK = 0
 _EXIT_START_FAILED = 1
 # La instancia elevada tarda en arrancar (UAC, descompresión del ejecutable, servidor).
@@ -105,6 +113,32 @@ def _show_error(message: str) -> None:
     ctypes.windll.user32.MessageBoxW(None, message, "Honey Support", _MB_ICONERROR)
 
 
+def instance_info(executable: Path, data: Path) -> dict[str, object]:
+    """Lo que esta copia publica para que otra copia abierta después pueda decir cuál es."""
+    return {"pid": os.getpid(), "executable": str(executable), "data": str(data)}
+
+
+def same_folder(a: object, b: Path) -> bool:
+    return isinstance(a, str) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(  # noqa: PTH100
+        os.path.abspath(b)  # noqa: PTH100
+    )
+
+
+def _ask_conflict(open_data: str, this_data: Path) -> str:
+    """Dos copias sobre carpetas de datos distintas: el técnico elige. Nunca se abren las dos."""
+    answer = ctypes.windll.user32.MessageBoxW(
+        None,
+        "Ya hay otra copia de Honey Support abierta en esta sesión, con otros datos:\n\n"
+        f"Abierta: {open_data}\nEsta: {this_data}\n\n"
+        "Sí: usar la que está abierta.\n"
+        "No: cerrar la abierta (como «Salir») y usar esta.\n"
+        "Cancelar: no hacer nada.",
+        "Honey Support: otra copia abierta",
+        _MB_YESNOCANCEL | _MB_ICONWARNING,
+    )
+    return {_IDYES: "use-open", _IDNO: "replace"}.get(answer, "cancel")
+
+
 def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="HoneySupport", add_help=True)
     parser.add_argument("--output-dir", type=Path, help="carpeta de inventarios (desarrollo)")
@@ -117,6 +151,13 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
     )
     # Interno: proceso elevado de una sola acción de soporte (tubería y clave).
     parser.add_argument("--support-worker", nargs=2, help=argparse.SUPPRESS)
+    # Pruebas: responde sin diálogo cuando otra copia con otros datos ya está abierta.
+    parser.add_argument(
+        "--on-conflict",
+        choices=("ask", "use-open", "replace", "cancel"),
+        default="ask",
+        help=argparse.SUPPRESS,
+    )
     # Interno: la instancia relanzada como administrador espera a que la anterior ceda su turno.
     parser.add_argument("--after-elevation", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -186,6 +227,10 @@ class Application:
                 self.elevate,
                 lambda: self._elevated,
                 pick_path,
+                lambda: {
+                    "executable": str(self._executable()),
+                    "dataSource": self._data_source(),
+                },
             ),
             (InventoryNotFound, InventoryUnreadable),
             support=(self._support, self._procedures),
@@ -300,7 +345,22 @@ class Application:
 
     def _reclaim_instance(self) -> None:
         if self._instance.acquire():
-            self._instance.watch_activation(self.open_ui)
+            self._watch_instance()
+
+    def _watch_instance(self) -> None:
+        self._instance.publish(instance_info(self._executable(), self._store.root))
+        self._instance.watch_activation(self.open_ui, self._exit_requested)
+
+    def _exit_requested(self) -> None:
+        log.info("Otra copia pidió cerrar esta: el técnico eligió usar la otra")
+        self.request_exit()
+
+    @staticmethod
+    def _executable() -> Path:
+        return Path(sys.executable) if is_frozen() else Path(sys.executable).parent
+
+    def _data_source(self) -> str:
+        return "legacy" if self._store.root.name in LEGACY_DATA_DIR_NAMES else "current"
 
     def _support_environment(self) -> tuple[bool | None, object]:
         """Permisos y último inventario de este equipo para las herramientas de soporte."""
@@ -352,7 +412,7 @@ class Application:
             self._runner.close()
             return _EXIT_START_FAILED
 
-        self._instance.watch_activation(self.open_ui)
+        self._watch_instance()
         self._store.ensure_root()
         threading.Thread(target=self._prepare_data, name="prepare-data", daemon=True).start()
         self._monitor.start()
@@ -416,6 +476,36 @@ class Application:
         log.info("Honey Support cerrado")
 
 
+def _resolve_conflict(args: argparse.Namespace, instance: SingleInstance) -> bool:
+    """Ya hay una copia abierta. True si el técnico eligió cerrarla y usar esta, y se cerró."""
+    mine = data_directory(args.output_dir or executable_directory())
+    other = instance.existing_info() or {}
+    other_data = other.get("data")
+    if not other_data or same_folder(other_data, mine):
+        # Misma copia, o una elevada que no deja leer su información: se trae al frente.
+        log.info("Ya hay una instancia en ejecución: se le pide abrir su interfaz")
+        instance.signal_existing()
+        return False
+    choice = args.on_conflict if args.on_conflict != "ask" else _ask_conflict(str(other_data), mine)
+    log.info("Otra copia abierta con otros datos (%s): %s", other_data, choice)
+    if choice == "use-open":
+        instance.signal_existing()
+        return False
+    if choice != "replace":
+        return False
+    instance.ask_existing_to_exit()
+    deadline = time.monotonic() + _INSTANCE_WAIT_S
+    while time.monotonic() < deadline:
+        if instance.acquire():
+            return True
+        time.sleep(_HANDOVER_POLL_S)
+    _show_error(
+        "La otra copia de Honey Support no se cerró a tiempo.\n\n"
+        "Ciérrela con «Salir» desde su icono de la bandeja y vuelva a abrir esta."
+    )
+    return False
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
     if args.support_worker:
@@ -442,9 +532,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return _EXIT_OK
     if not acquired:
-        log.info("Ya hay una instancia en ejecución: se le pide abrir su interfaz")
-        instance.signal_existing()
-        return _EXIT_OK
+        acquired = _resolve_conflict(args, instance)
+        if not acquired:
+            return _EXIT_OK
     try:
         return Application(args, instance).run()
     except Exception:

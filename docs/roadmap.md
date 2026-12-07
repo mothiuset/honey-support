@@ -31,6 +31,7 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- Dos copias abiertas desde carpetas distintas: aviso con elección y cierre ordenado.
 - Limpiar el historial de Honey Support con vista previa y exportación.
 - Procesos: comprobaciones previas por paso y «Detener después de este paso».
 - **Restricciones de Windows Update**: cada directiva, qué hace y de dónde viene (GPO de dominio,

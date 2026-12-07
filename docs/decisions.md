@@ -57,6 +57,13 @@ Evita la carrera de buscar un puerto libre y luego ocuparlo: uvicorn recibe el s
 Sin archivos en el equipo: la segunda ejecución solo señala un evento y la primera abre su propia
 interfaz. Ningún secreto pasa entre procesos. El sistema libera el mutex si el proceso muere.
 
+Copias en carpetas distintas (PF-002): la primera publica en memoria con nombre de la sesión
+(`Local\HoneySupport-Info`) su ejecutable y su carpeta de datos, nada más. Si la segunda usa otra
+carpeta, el técnico elige: usar la abierta o cerrarla (evento `Local\HoneySupport-Exit`, el mismo
+cierre ordenado que «Salir») y usar esta, que espera a tomar el mutex. Con la misma carpeta, o si
+la abierta es elevada y no deja leer su información, se trae al frente como antes. Cualquier
+proceso de la sesión ya podía cerrar la aplicación desde la bandeja: el evento no da más alcance.
+
 ## Renombrado sin reemplazo
 
 `os.rename` en Windows falla si el destino existe y funciona en FAT32/exFAT, frecuentes en USB, donde

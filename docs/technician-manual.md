@@ -64,6 +64,13 @@ WDAC). No desactive esas protecciones: pida autorización a quien administra el 
 **Nada ocurre al abrirlo por segunda vez.** Ya estaba abierto: se abrirá la misma ventana. Solo
 puede haber una instancia por sesión de usuario.
 
+**Otra copia abierta con otros datos.** Si abre Honey Support desde otra carpeta (por ejemplo, una
+copia en `C:` y otra en una USB) mientras la primera sigue abierta, un aviso dice qué carpeta de
+datos usa cada una y deja elegir: **Sí** usa la abierta, **No** la cierra de forma ordenada (como
+«Salir») y abre esta, **Cancelar** no hace nada. Nunca quedan dos abiertas. La barra de estado
+muestra la carpeta de datos; al pasar el puntero, la ruta del ejecutable, y «Datos de Honey Check»
+si usa la carpeta anterior.
+
 **Otro problema.** Revise `logs\honey-support.log` junto al ejecutable. No incluye seriales ni el
 contenido del inventario, y sustituye su perfil de usuario y el nombre del equipo.
 
