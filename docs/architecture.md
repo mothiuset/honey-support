@@ -90,6 +90,13 @@ en `ui/src/presentation/components/HoneyComb.vue`. Una vista nueva se registra e
   `infrastructure/windows/locks.py` (qué proceso usa un archivo y cerrarlo), `errors.py` (códigos
   de Windows en palabras del técnico) y `session.py` (usuario de la sesión para el proceso
   elevado).
+- `infrastructure/support/shelldiag.py`: el diagnóstico que comparten el Explorador y OneDrive
+  (eventos, Windows Search y su índice, unidades de red, estado del Shell, extensiones culpables),
+  sobre lectores nativos de solo lectura: `windows/shellprobe.py` (ventanas, actividad, cadenas de
+  espera, módulos), `windows/shellext.py` (extensiones del Shell) y `windows/cloudfiles.py`
+  (OneDrive y recorrido sin descargar). Las reglas están en `domain/shell.py`.
+  `windows/launcher.py` abre OneDrive o el Explorador fuera del Job de Honey Support y reinicia el
+  Explorador con el Restart Manager.
 - `presentation/http/support_routes.py`: `/api/support/tools`, `/plans`, `/runs` y
   `/api/procedures`, detrás de la misma sesión y protección CSRF que el resto.
 

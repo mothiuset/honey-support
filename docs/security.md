@@ -65,6 +65,17 @@ Límites que ninguna herramienta cruza:
   `PReg` versión 1, o el evento 1096 de Windows): «Las directivas no se aplican» lo copia a
   `respaldos` y lo renombra para que Windows lo genere de nuevo desde el dominio.
   `test_policy.py` lo exige.
+- Extensiones del Shell: se bloquean solo en la lista `Blocked` del usuario (HKCU, nunca la de
+  directivas), con respaldo `.reg`, y solo si el registro de eventos las muestra como causa de
+  fallos del Explorador; las de Windows nunca. Reconstruir el índice solo cambia
+  `SetupCompletedSuccessfully` de Windows Search, con respaldo.
+- El Explorador y OneDrive nunca se abren elevados: desde una sesión de administrador, OneDrive se
+  abre a través del Explorador del usuario y el Explorador lo reabre Winlogon.
+- Recorrer OneDrive no descarga nada: el hilo que recorre ve los marcadores de la nube como son
+  y no entra en carpetas que siguen en la nube. La prueba de subida, opcional, escribe un solo
+  archivo propio y lo borra.
+- Process Monitor solo se usa si el técnico lo copió en `HoneySupport-datos\herramientas` y está
+  firmado por Microsoft; Honey Support no lo descarga ni lo incluye.
 - Carpetas del sistema (Windows, Program Files, la raíz del disco, el perfil completo) no se
   envían a la Papelera.
 - Los instaladores de un proceso solo se toman de `HoneySupport-datos\instaladores`.

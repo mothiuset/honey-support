@@ -15,8 +15,10 @@ from test_ui import open_view, shot
 from simulated_windows import (
     SimulatedDomain,
     SimulatedNetwork,
+    SimulatedOneDrive,
     SimulatedPrinter,
     SimulatedRepair,
+    SimulatedShell,
     SimulatedUpdates,
 )
 
@@ -30,7 +32,8 @@ def go(page: Page, hash_: str) -> None:
 def test_catalog_groups_tools_and_hides_internal_ones(page: Page) -> None:
     open_view(page, "Herramientas")
     expect(page.get_by_role("heading", name="Soporte", level=1)).to_be_visible()
-    expect(page.locator("[data-tool]")).to_have_count(9)
+    # Las ficticias y los solucionadores reales visibles (las acciones internas no se listan).
+    expect(page.locator("[data-tool]")).to_have_count(12)
     expect(page.locator('[data-tool="demo.remove"]')).to_have_count(0)
     page.locator('[data-tool="demo.analyze"]').click()
     expect(page.get_by_role("heading", name="Analizar espacio (ficticio)")).to_be_visible()
@@ -262,6 +265,95 @@ def test_repair_solver_repairs_the_store_then_the_files(
         expect(page.get_by_text("Reparó 2 archivos")).to_be_visible(timeout=20000)
         expect(page.get_by_text("Reinicie el equipo para terminar")).to_be_visible()
         shot(page, "30-reparacion-resultado")
+    finally:
+        support_demo.SIMULATED.clear()
+
+
+def test_explorer_solver_blocks_the_crashing_extension_and_restarts(
+    page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from honey_support.infrastructure.windows.shellext import ShellExtension
+
+    dll = r"C:\Program Files\Sincronizador Ficticio\SyncShell64.dll"
+    extensions = [
+        ShellExtension(
+            "context",
+            "{11111111-2222-3333-4444-555555555555}",
+            "Sincronizador Ficticio",
+            dll,
+            "equipo",
+            True,
+            False,
+        ),
+        ShellExtension(
+            "overlay",
+            "{22222222-2222-3333-4444-555555555555}",
+            "Iconos Ficticios",
+            r"C:\Program Files\Iconos Ficticios\overlay.dll",
+            "equipo",
+            True,
+            False,
+        ),
+    ]
+    shell = SimulatedShell(
+        hung=True,
+        blocker=(5120, "SyncHelper.exe"),
+        hang_survives_restart=True,
+        extensions=extensions,
+        loaded=[dll],
+        crashes={dll: 4},
+        hangs=2,
+        index="slow",
+    ).install(monkeypatch)
+    support_demo.SIMULATED.append(shell)
+    try:
+        go(page, "#soporte?tool=shell.diagnose&folder=C%3A%5CProyectos&term=acta&auto=1")
+        panel = page.get_by_role("region", name=re.compile(r"^Se va a bloquear"))
+        expect(panel.get_by_text("Las retiene SyncHelper.exe", exact=False)).to_be_visible(
+            timeout=15000
+        )
+        shot(page, "31-explorador-revision")
+        panel.get_by_role("button", name="Diagnosticar y corregir").click()
+        expect(page.get_by_text("Bloqueada para este usuario")).to_be_visible(timeout=20000)
+        expect(page.get_by_text("El índice tarda en responder", exact=False)).to_be_visible()
+        shot(page, "32-explorador-resultado")
+        page.emulate_media(color_scheme="dark")
+        shot(page, "32b-explorador-resultado-oscuro")
+        page.set_viewport_size({"width": 390, "height": 844})
+        shot(page, "33-explorador-telefono")
+        assert "{11111111-2222-3333-4444-555555555555}" in shell.blocked
+        assert not shell.hung
+    finally:
+        support_demo.SIMULATED.clear()
+
+
+def test_onedrive_solver_explains_what_cannot_sync(
+    page: Page, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    shell = SimulatedShell().install(monkeypatch)
+    drive = SimulatedOneDrive(
+        tmp_path / "OneDrive - Empresa Ficticia",
+        shell=shell,
+        running=False,
+        problems=[
+            (r"Contratos\acta:final.docx", r'Tiene un carácter no admitido (" * : < > ? / \ |)'),
+            (r"Proyectos\CON.txt", "Es un nombre reservado de Windows"),
+        ],
+        policy_values=[("UploadBandwidthLimit", "equipo", 125)],
+    ).install(monkeypatch)
+    support_demo.SIMULATED.append(drive)
+    try:
+        go(page, "#soporte?tool=onedrive.diagnose&auto=1")
+        panel = page.get_by_role("region", name=re.compile(r"^Se va a abrir OneDrive"))
+        expect(panel.get_by_text("pero cerrado", exact=False)).to_be_visible(timeout=15000)
+        shot(page, "34-onedrive-revision")
+        panel.get_by_role("button", name="Diagnosticar y corregir").click()
+        expect(page.get_by_text("125 KB/s (unos 1.0 Mbps)", exact=False).first).to_be_visible(
+            timeout=20000
+        )
+        expect(page.get_by_text(r"Contratos\acta:final.docx").first).to_be_visible()
+        shot(page, "35-onedrive-resultado")
+        assert drive.running
     finally:
         support_demo.SIMULATED.clear()
 

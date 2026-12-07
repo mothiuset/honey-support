@@ -162,6 +162,30 @@ de 10 a 15 minutos. El resultado dice cuántos archivos reparó y cuáles no pud
 repara el almacén y pasa SFC otra vez. Si hay un reinicio pendiente, pide reiniciar antes de
 empezar, porque Windows no repara en ese estado.
 
+**El Explorador está lento o se bloquea.** Si la lentitud es al buscar o al abrir una carpeta,
+elíjala y escriba parte del nombre que busca: se mide la consulta al índice de Windows Search y el
+recorrido de la carpeta, y el resultado dice si la demora está en el índice, en el disco, en que la
+carpeta no está indexada o en el propio Explorador. Si una ventana no responde, la revisión dice a
+qué espera y qué proceso la retiene. Si el registro de eventos muestra que una extensión de otro
+programa hizo fallar al Explorador al menos dos veces, se bloquea solo esa (para este usuario, con
+respaldo `.reg`) y el resultado ofrece **Desbloquear**. El Explorador se reinicia con sus ventanas.
+Las vistas de carpetas y la caché de miniaturas se borran solo si usted lo marca. Activar Windows
+Search o reconstruir el índice se ofrecen como acción aparte, porque piden administrador; reconstruir
+deja las búsquedas incompletas mientras reindexa. Si el bloqueo sigue, **Grabar un bloqueo del
+Explorador** graba con WPR mientras usted lo reproduce y deja el `.etl` en `salidas` para Windows
+Performance Analyzer. Si copia `Procmon64.exe` de Microsoft en `HoneySupport-datos\herramientas`,
+también graba con Process Monitor (Honey Support no lo descarga ni lo incluye).
+
+**OneDrive no sincroniza.** Revisa el cliente y su cuenta, que Windows tenga registrada la carpeta
+y el filtro de archivos en la nube, las directivas de la empresa (con el valor y su equivalencia en
+Mbps) y recorre las carpetas sin descargar nada: lo que tiene nombre, ruta o tamaño que OneDrive no
+admite queda en una tabla para que lo cambie. Si OneDrive está cerrado, lo abre como el usuario de
+la sesión, aunque Honey Support esté como administrador. **Probar una subida real** escribe un
+archivo pequeño, mide cuánto tarda en subir y lo borra (queda unos días en la Papelera de
+OneDrive); si no sube, reinicia OneDrive y repite. **Restablecer OneDrive** se ofrece solo si eso
+no basta: no borra archivos, pero vuelve a comparar todo con la nube y con muchos archivos tarda
+horas.
+
 **Las directivas no se aplican.** Al abrirla ya está el diagnóstico: controlador, puertos, hora,
 canal seguro, SYSVOL, `Registry.pol`, errores de directivas y su servicio, cada uno con su estado.
 Si la causa se puede corregir desde el equipo, el botón **Corregir y aplicar directivas** corrige

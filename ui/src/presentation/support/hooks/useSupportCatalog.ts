@@ -22,6 +22,7 @@ const ORDER = [
   'Controladores',
   'Periféricos',
   'Red',
+  'Explorador y OneDrive',
   'Dominio y directivas',
   'Certificados',
   'Servicios y procesos',

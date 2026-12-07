@@ -62,6 +62,9 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Cambio de nombre: un HoneyCheck.exe abierto después activa Honey Support; Honey Support no arranca sobre uno abierto | `test_lifecycle_real` | Mutex y eventos reales con nombres de prueba (no el `HoneyCheck.exe` publicado) |
 | La ventana de Edge se cierra al salir aunque Edge arranque con un lanzador (Edge 158) y la carpeta queda libre | `test_browser_real`, `test_executable` | Real, Edge instalado |
 | Instancia elevada (mutex con integridad alta): cuenta como existente, sin fallo | `test_single_instance` | Simulado (el aviso UAC no se automatiza) |
+| Reglas del Explorador y OneDrive: cadenas de espera, superposiciones, alcance del índice, veredicto de búsqueda, nombres, directivas en KB/s y Mbps, SQL del índice | `test_shell_rules` | Puro |
+| Explorador: colgado (Restart Manager, Winlogon, sesión elevada), extensión culpable bloqueada y desbloqueada, un fallo aislado no basta, vistas con el Explorador cerrado, Search deshabilitado, carpeta fuera del índice, índice lento, sin respuesta, incompleto o roto y reconstrucción, unidades caídas, superposiciones, grabación WPR y Process Monitor firmado. OneDrive: cerrado (abierto como el usuario, también desde una sesión elevada), subida trabada hasta reiniciar, subida que nunca sube, nombres, directivas, elementos, filtro, raíz sin registrar, sin cliente o sin cuenta, fallos de su extensión compartidos con el Explorador | `test_scenarios_explorer`, `test_support_ui` | Simulación que cambia de estado; la API nativa del Registro se niega para que nada se escriba en este equipo |
+| Wait Chain Traversal real (un hilo que espera un mutex de otro), ventanas del Explorador, extensiones del Shell, eventos, configuración de Search y consulta directa al índice, unidades de red, recorrido sin seguir uniones, marcadores de la nube, configuración de OneDrive | `test_shell_real` | Real, solo lectura |
 
 ## Dónde se ejecutó de verdad
 
@@ -122,5 +125,15 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] USB real con `HoneyCheck\HoneyCheck-datos` de una compilación anterior: abrir
       `HoneySupport.exe` en esa carpeta y ver inventarios, historial y procesos; abrir el
       `HoneyCheck.exe` publicado con Honey Support abierto, y al revés
+
+- [ ] «El Explorador está lento o se bloquea» con una falla real: Explorador colgado reiniciado por
+      Restart Manager y por Winlogon, una extensión real bloqueada y desbloqueada (que el Explorador
+      respete la lista `Blocked` de HKCU), vistas de carpetas restablecidas y Windows Search
+      deshabilitado o con el catálogo dañado (en este equipo, sano, solo corrieron la revisión y el
+      diagnóstico completo sin cambios)
+- [ ] «Grabar un bloqueo del Explorador» real con WPR y con Process Monitor (aviso UAC)
+- [ ] «OneDrive no sincroniza» con fallas reales: cliente cerrado, subida real medida y
+      reiniciada, `/reset`, CldFlt deshabilitado, cuenta de empresa con directivas y una carpeta con
+      archivos solo en la nube (en este equipo hay una cuenta personal sana sin archivos en la nube)
 
 Marque cada casilla solo con evidencia real, sin incluir datos del equipo en el repositorio.
