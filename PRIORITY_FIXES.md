@@ -39,12 +39,12 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [x] Pruebas ZIP/7Z, múltiples ejecutables, errores, cancelación, integridad del original y bloqueo de seguridad.
 
 ## PF-002 — Instancias y datos portables
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(instancia)`): `/api/status` informa el ejecutable y si se usan los datos de Honey Check; dos copias con carpetas de datos distintas muestran cuál está abierta y dejan usarla o cerrarla de forma ordenada. Probado con dos procesos reales y nombres de prueba; falta probarlo con dos USB reales. **Prioridad:** alta.
 - Mostrar ruta efectiva del ejecutable y datos; detectar conflicto entre copias local y USB y permitir cierre ordenado o selección explícita sin duplicar operaciones.
 - [ ] Prueba con C: y F: simultáneos; ninguna ejecución usa silenciosamente una carpeta distinta.
 
 ## PF-003 — Preflight de permisos y dependencias
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(procesos): comprobaciones previas`): instalador, SHA-256, arquitectura PE, paquete, espacio, comandos y administrador por paso, sin cambiar nada. **Prioridad:** alta.
 - Validar elevación, existencia, integridad, espacio, arquitectura, conectividad cuando aplique y dependencias antes de cambios; informar bloqueos sin modificar políticas.
 - [ ] Plan de preflight muestra fallos y pasos afectados antes de ejecutar.
 
@@ -59,7 +59,7 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [x] 0/13 esperando técnico nunca muestra «Hecho y verificado»; 4/4 verificados muestra resultado correcto (`test_procedure_states`, e2e con captura).
 
 ## PF-006 — Centro de actividad y trazabilidad en vivo
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(actividad)`): panel no modal en la barra de estado, registro detallado de `.msi` (`/l*v`) y «Exportar diagnóstico». Pendiente: separar en el detalle el log del fabricante del general. **Prioridad:** alta.
 - Centro global accesible desde cualquier sección, no bloqueante, con procesos activos, paso actual, progreso real o indeterminado, duración, equipo, comando con secretos redactados, salida estándar/error, código de salida y registro por paso; permitir abrir detalle y volver sin perder contexto.
 - Separar logs generales, del motor y del fabricante; soportar logs MSI cuando proceda; preservar resultados aunque se navegue a otra pantalla. No robar foco ni mostrar asistentes inesperados sin aviso; identificar pasos interactivos.
 - [ ] Navegar mientras se instala PDF24/VLC y observar actividad sin interrumpirla; exportar diagnóstico con correlación de IDs y sin secretos.
@@ -70,7 +70,7 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [x] No se repite «Registro de acción ilegible: indice.jsonl» al consultar historial válido (`test_run_journal`).
 
 ## PF-008 — Descubrimiento de paquetes y perfiles de instalación
-**Estado:** parcial: un paquete con varios instaladores exige elegir (`entry`), los scripts se listan sin ejecutarse, y todo instalador usa su carpeta como directorio de trabajo. Pendiente: escaneo recursivo de carpetas, perfiles por fabricante y Office Deployment Tool. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(procesos): buscar instaladores`): escaneo recursivo con límites, tecnología por marcas (MSI, Burn, NSIS, Inno, InstallShield) con argumentos documentados como sugerencia, MST, Office Deployment Tool con su XML, `if_installed` y `ok_codes`. Falta validarlo con instaladores y un ODT reales; los scripts siguen yendo por un paso `command` con su intérprete. **Prioridad:** alta.
 - Escanear carpetas recursivamente y clasificar instaladores, dependencias y recursos; mostrar candidatos y exigir selección si hay ambigüedad, nunca ejecutar todo EXE automáticamente.
 - Directorio de trabajo configurable, por defecto carpeta del instalador; rutas relativas y variables de datos portables. Admitir CMD/BAT/PS1 autorizados con intérprete explícito, sin desactivar políticas.
 - Perfiles por fabricante y versión: argumentos documentados, idioma, componentes, propiedades MSI, MST, archivos de respuesta y códigos de salida; no inferir opciones correctas únicamente de una heurística. Permitir detección previa de versión instalada y política explícita de omitir/actualizar/reinstalar.
@@ -78,23 +78,23 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [ ] Una carpeta con varios setup.exe requiere selección o manifiesto inequívoco; un paquete Office usa su XML correcto y no depende de System32 como cwd; los parámetros y verificaciones se muestran antes de iniciar.
 
 ## PF-009 — Interfaz de procedimientos y editor visual
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(procesos): editor visual`): formulario por pasos sobre el mismo texto que el JSON, agregar desde la carpeta de instaladores y revisión del borrador en el servidor (errores por campo, comandos y comprobaciones previas). E2E con capturas, incluido 390 px. **Prioridad:** alta.
 - Constructor visual, importar carpeta, ordenar pasos, configurar argumentos, dependencias, verificaciones y previsualizar plan; conservar editor JSON avanzado. Etiquetas legibles, tabla responsive, sin barra superpuesta ni botones recortados.
 - [ ] Crear y editar proceso sin escribir JSON; estado y acciones coherentes con cada paso.
 
 ## PF-010 — Cancelación y control de procesos
-**Estado:** parcial: cancelar conserva lo hecho, marca el paso interrumpido como posiblemente a medias y reanuda sin repetir; el árbol propio ya muere con el Job. Pendiente: «detener después del paso» y pausa en límites seguros. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07): además de cancelar, «Detener después de este paso» termina el paso en curso y se detiene limpio; «Continuar» reanuda sin repetir. Sin pausa aparte: detener y continuar cumplen ese papel en límites seguros. **Prioridad:** alta.
 - Cancelación de pasos pendientes y cancelación cooperativa de ejecución activa; distinguir detener después del paso de cancelar ahora. Advertir que terminar un instalador puede dejar cambios parciales; no matar procesos ajenos. Gestionar árbol propio, timeouts y estados persistentes; reconciliar instalación antes de reintentar. Pausa solo en límites seguros.
 - [ ] Cancelar antes/durante una instalación, conservar evidencia y reanudar sin duplicar pasos completados; ninguna promesa de rollback automático.
 
 ## PF-011 — Limpieza y retención de registros
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(datos)`): «Limpiar el historial de Honey Support» con vista previa, filtros por antigüedad y estado, exportación a `.zip`, índice rehecho y registro de la limpieza; respeta lo activo, los procesos pendientes y los respaldos. **Prioridad:** alta.
 - Permitir limpiar selectivamente historial, ejecuciones terminadas, logs y temporales propios, por fecha/estado/tamaño, con vista previa, confirmación y exportación opcional; proteger registros de ejecuciones activas, definiciones, instaladores y registros del sistema. Respetar políticas de auditoría y retención institucionales.
 - [ ] Limpiar registros autorizados actualiza índice y UI, sin borrar datos activos ni binarios originales; registrar la operación de limpieza.
 
 
 ## Propuestas relacionadas
 
-- [Windows Update](PROPOSAL-WINDOWS-UPDATE.md) — entrega 1 (diagnóstico de restricciones y su origen) implementada el 2026-12-07; la edición local sigue sin aprobar.
+- [Windows Update](PROPOSAL-WINDOWS-UPDATE.md) — entregas 1, 2 y 3 implementadas el 2026-12-07; la 3 (directiva local) como excepción aprobada y acotada, probada solo en simulación.
 - [OneDrive: diagnóstico y recuperación de sincronización](PROPOSAL-ONEDRIVE-SYNC.md) — implementado («OneDrive no sincroniza»); pendientes las validaciones reales con fallas.
 - [Explorador de Windows: reparación profunda y optimización](PROPOSAL-EXPLORER-REPAIR.md) — implementado («El Explorador está lento o se bloquea», «Grabar un bloqueo»); pendientes las validaciones reales y la comparación entre dos equipos.

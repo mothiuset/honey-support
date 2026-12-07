@@ -1,6 +1,6 @@
 # Propuesta: diagnóstico y gestión de restricciones de Windows Update
 
-**Estado:** entrega 1 implementada (2026-12-07): «Restricciones de Windows Update» y su uso en el solucionador. Entregas 2 y 3 pendientes; la 3 requiere una decisión explícita.  
+**Estado:** entregas 1, 2 y 3 implementadas (2026-12-07). Entrega 1: «Restricciones de Windows Update» y su uso en el solucionador. Entrega 2: «Pedir excepción» para lo de dominio o MDM (archivo local, no se envía) y aviso de revisión vieja. Entrega 3: aprobada por el responsable como excepción acotada (AGENTS.md); «Quitar de la directiva local» y «Revertir» solo para lo que viene de la directiva local, con respaldo y reversión exacta. Validación real de la entrega 3 pendiente en un equipo de laboratorio; en el equipo de desarrollo nunca se escribió la directiva.  
 **Fecha:** 25 de noviembre de 2026.  
 **Área:** Soporte → Sistema → Windows Update no actualiza.
 
