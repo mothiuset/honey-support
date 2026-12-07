@@ -231,19 +231,40 @@ DATA_DIR_NAME = "HoneySupport-datos"
 LEGACY_DATA_DIR_NAMES = ("HoneyCheck-datos",)
 
 
-def data_directory(base: Path) -> Path:
-    """La carpeta de datos bajo `base`: la actual si existe; si no, la de Honey Check; si no, nueva.
+# Lo que la app crea sola al arrancar: no cuenta como datos del técnico.
+_STARTUP_ONLY = frozenset({"logs", "navegador", "navegador.pid", "relevo"})
 
-    Con las dos presentes gana la actual y la antigua queda intacta (no se mezclan ni se mueven).
+
+def _has_user_data(folder: Path) -> bool:
+    """Algo más que lo que la app crea al arrancar: logs, perfil del navegador, relevo de la
+    elevación, `equipos` vacía y pruebas de escritura ocultas."""
+    try:
+        for entry in folder.iterdir():
+            if entry.name.lower() in _STARTUP_ONLY or entry.name.startswith("."):
+                continue
+            if not entry.is_dir() or any(entry.iterdir()):
+                return True
+    except OSError:
+        return True  # Ante la duda, no se descarta una carpeta que existe.
+    return False
+
+
+def data_directory(base: Path) -> Path:
+    """La carpeta de datos bajo `base`: la actual si tiene datos; si no, la de Honey Check.
+
+    - Solo la actual, o ninguna: la actual (se crea al guardar).
+    - Solo la de Honey Check: esa, donde está.
+    - Las dos: la actual si tiene datos del técnico; si solo tiene lo que la app crea al arrancar
+      (porque se abrió Honey Support antes de poner ahí la carpeta anterior), la de Honey Check.
+    Nada se mueve, copia ni mezcla.
     """
     current = base / DATA_DIR_NAME
-    if current.is_dir():
+    legacy = next((base / n for n in LEGACY_DATA_DIR_NAMES if (base / n).is_dir()), None)
+    if legacy is None:
         return current
-    for name in LEGACY_DATA_DIR_NAMES:
-        legacy = base / name
-        if legacy.is_dir():
-            return legacy
-    return current
+    if current.is_dir() and _has_user_data(current):
+        return current
+    return legacy
 
 
 class StoreWriteError(Exception):

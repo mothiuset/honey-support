@@ -60,6 +60,8 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Proceso con pasos automáticos y manual | `test_support_real` | Real |
 | Cambio de nombre: `HoneyCheck-datos` se usa donde está, gana la nueva si hay dos, nada se crea al resolver | `test_data_directory` | Disco real (carpeta temporal) |
 | Cambio de nombre: un HoneyCheck.exe abierto después activa Honey Support; Honey Support no arranca sobre uno abierto | `test_lifecycle_real` | Mutex y eventos reales con nombres de prueba (no el `HoneyCheck.exe` publicado) |
+| La ventana de Edge se cierra al salir aunque Edge arranque con un lanzador (Edge 158) y la carpeta queda libre | `test_browser_real`, `test_executable` | Real, Edge instalado |
+| Instancia elevada (mutex con integridad alta): cuenta como existente, sin fallo | `test_single_instance` | Simulado (el aviso UAC no se automatiza) |
 
 ## Dónde se ejecutó de verdad
 
