@@ -230,6 +230,28 @@ export interface Procedure {
   readonly template: boolean
 }
 
+/** Un borrador revisado sin guardarlo: errores por campo, o los pasos y lo que los impediría. */
+export interface ProcedurePreview {
+  readonly errors: readonly {
+    readonly field: string
+    readonly message: string
+  }[]
+  readonly steps: readonly PlanStep[]
+  readonly checks: readonly Check[]
+}
+
+/** Un instalador de la carpeta de instaladores con el paso que propone. */
+export interface InstallerCandidate {
+  readonly key: string
+  readonly file: string
+  readonly kind: string
+  readonly tech: string
+  readonly args: string
+  readonly note: string
+  /** El paso en JSON. */
+  readonly step: string
+}
+
 export type StepState = 'pending' | 'ok' | 'failed' | 'skipped' | 'waiting'
 
 export interface ProcedureRun {

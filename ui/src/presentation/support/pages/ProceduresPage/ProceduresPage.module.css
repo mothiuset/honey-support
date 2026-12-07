@@ -46,34 +46,3 @@
 .muted {
   color: var(--muted);
 }
-
-.editor {
-  margin-block: 16px;
-  padding: 14px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-card);
-  background: var(--surface-alt);
-}
-
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 4px 16px;
-  margin: 8px 0 12px;
-  font-size: 0.85rem;
-}
-
-.kinds dt {
-  font-family: var(--paths);
-}
-
-.kinds dd {
-  margin: 0 0 4px;
-  color: var(--muted);
-}
-
-.json {
-  width: 100%;
-  font-family: var(--paths);
-  font-size: 0.85rem;
-}

@@ -15,9 +15,12 @@ definición exacta con la que empezó.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
+
+from pydantic import ValidationError
 
 from honey_support.application.ports import CollectionCancelled
 from honey_support.domain.procedures import (
@@ -30,8 +33,9 @@ from honey_support.domain.procedures import (
     StepRecord,
     StepState,
 )
+from honey_support.domain.support import Check, PlanStep
 
-from .ports import ToolContext
+from .ports import SupportEnvironment, ToolContext
 
 _WAITS_FOR_TECHNICIAN = MANUAL_KINDS
 
@@ -73,9 +77,54 @@ class StepExecutor(Protocol):
     def execute(self, step: ProcedureStep, ctx: ToolContext) -> tuple[bool, str]: ...
 
 
+# Lo que el adaptador aporta sin que la aplicación lo conozca: los pasos con su comando
+# equivalente y las comprobaciones previas de un borrador, y los instaladores de la carpeta.
+Inspector = Callable[[Procedure, SupportEnvironment], tuple[list[PlanStep], list[Check]]]
+Finder = Callable[[SupportEnvironment], list[dict[str, Any]]]
+
+
+@dataclass
+class ProcedurePreview:
+    """Un borrador revisado sin guardarlo: errores por campo o los pasos y lo que los impediría."""
+
+    errors: list[tuple[str, str]] = field(default_factory=list)  # (campo, motivo)
+    steps: list[PlanStep] = field(default_factory=list)
+    checks: list[Check] = field(default_factory=list)
+
+
+_MANAGED = {"version", "template", "saved_at", "savedAt"}
+
+
 class ProcedureService:
     def __init__(self, store: ProcedureStore) -> None:
         self._store = store
+        self._inspector: Inspector | None = None
+        self._finder: Finder | None = None
+
+    def attach(self, inspector: Inspector, finder: Finder) -> None:
+        self._inspector = inspector
+        self._finder = finder
+
+    def preview(self, document: Mapping[str, Any], env: SupportEnvironment) -> ProcedurePreview:
+        """Valida un borrador y dice qué haría, sin guardarlo ni ejecutar nada."""
+        try:
+            procedure = Procedure.model_validate(
+                {k: v for k, v in document.items() if k not in _MANAGED}
+            )
+        except ValidationError as error:
+            return ProcedurePreview(
+                errors=[
+                    (".".join(str(part) for part in item["loc"]), item["msg"])
+                    for item in error.errors()
+                ]
+            )
+        if self._inspector is None:
+            return ProcedurePreview()
+        steps, checks = self._inspector(procedure, env)
+        return ProcedurePreview(steps=steps, checks=checks)
+
+    def installers(self, env: SupportEnvironment) -> list[dict[str, Any]]:
+        return self._finder(env) if self._finder else []
 
     # --- Definiciones ---------------------------------------------------------------------------
 
@@ -104,9 +153,8 @@ class ProcedureService:
 
     def save(self, document: Mapping[str, Any]) -> Procedure:
         """Valida y guarda como versión nueva: nunca reemplaza una anterior."""
-        managed = {"version", "template", "saved_at", "savedAt"}
         procedure = Procedure.model_validate(
-            {k: v for k, v in document.items() if k not in managed}
+            {k: v for k, v in document.items() if k not in _MANAGED}
         )
         stamped = procedure.model_copy(update={"template": False, "saved_at": datetime.now(UTC)})
         return self._store.save(stamped)

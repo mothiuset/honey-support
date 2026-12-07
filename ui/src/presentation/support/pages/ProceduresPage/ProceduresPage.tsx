@@ -13,22 +13,8 @@ import {
 import { formatDate } from '@/presentation/shared/formatters'
 import { toolHref } from '../../formatters/supportRoutes'
 import { useProcedures } from '../../hooks/useProcedures'
+import { ProcedureEditor } from './ProcedureEditor'
 import styles from './ProceduresPage.module.css'
-
-const STEP_KINDS: readonly [string, string][] = [
-  [
-    'install',
-    'Instalar desde HoneySupport-datos\\instaladores (params: file, args)',
-  ],
-  ['verify_program', 'Comprobar un programa instalado (name, min_version)'],
-  ['verify_certificate', 'Comprobar un certificado personal (text)'],
-  ['verify_service', 'Comprobar un servicio (name, state)'],
-  ['verify_file', 'Comprobar que existe un archivo o carpeta (path)'],
-  ['tool', 'Ejecutar una herramienta de soporte (tool, tool_params)'],
-  ['command', 'Ejecutar un programa con ruta completa (command, exit_codes)'],
-  ['manual', 'Paso que hace y marca el técnico'],
-  ['reboot', 'Reiniciar: lo confirma el técnico'],
-]
 
 const RUN_STATUS: Readonly<
   Record<NonNullable<ProcedureRun['status']>, readonly [TagTone, string]>
@@ -170,44 +156,14 @@ export function ProceduresPage() {
       ) : null}
 
       {view.editing !== null ? (
-        <section className={styles.editor} aria-labelledby="editor-title">
-          <h2 id="editor-title">Editar proceso</h2>
-          <p className={styles.muted}>
-            Se guarda como versión nueva; las anteriores se conservan. Tipos de
-            paso:
-          </p>
-          <dl className={styles.kinds}>
-            {STEP_KINDS.map(([kind, label]) => (
-              <div key={kind}>
-                <dt>{kind}</dt>
-                <dd>{label}</dd>
-              </div>
-            ))}
-          </dl>
-          <textarea
-            className={styles.json}
-            aria-label="Definición del proceso en JSON"
-            spellCheck={false}
-            rows={22}
-            value={view.editing}
-            onChange={(event) => {
-              view.setEditing(event.target.value)
-            }}
-          />
-          <Toolbar align="center">
-            <Button tone="primary" onClick={() => void view.save()}>
-              Guardar versión
-            </Button>
-            <Button
-              tone="ghost"
-              onClick={() => {
-                view.setEditing(null)
-              }}
-            >
-              Cancelar
-            </Button>
-          </Toolbar>
-        </section>
+        <ProcedureEditor
+          text={view.editing}
+          setText={view.setEditing}
+          onSave={() => void view.save()}
+          onCancel={() => {
+            view.setEditing(null)
+          }}
+        />
       ) : (
         <Toolbar align="center">
           <Button onClick={view.create}>Nuevo proceso</Button>

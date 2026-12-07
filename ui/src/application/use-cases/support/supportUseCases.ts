@@ -64,5 +64,7 @@ export function createSupportUseCases({
       return (await gateway.deleteProcedure(slug)).removed
     },
     procedureRuns: () => gateway.procedureRuns(),
+    previewProcedure: (document) => gateway.previewProcedure(document),
+    procedureInstallers: () => gateway.procedureInstallers(),
   }
 }

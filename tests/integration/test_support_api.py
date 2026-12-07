@@ -169,3 +169,40 @@ def test_procedures_api(support: SupportHarness) -> None:
         == 422
     )
     assert support.client.get("/api/procedures/no-existe").status_code == 404
+
+
+def test_procedure_draft_is_reviewed_without_saving(support: SupportHarness) -> None:
+    """PF-009: el editor ve errores por campo y el plan sin guardar ni ejecutar nada."""
+    from honey_support.infrastructure.support.tools.procedures import procedure_tools
+
+    procedure_tools(support.procedures, dict)  # conecta la revisión y la búsqueda de instaladores
+    folder = support.directory / "HoneySupport-datos" / "instaladores" / "Lector"
+    folder.mkdir(parents=True)
+    (folder / "Lector.msi").write_bytes(b"msi ficticio")
+    bad = support.post(
+        "/api/procedures/preview",
+        json={"slug": "Mal", "name": "X", "steps": [{"id": "A B", "kind": "manual", "title": "t"}]},
+    ).json()
+    assert {e["field"] for e in bad["errors"]} >= {"slug", "steps.0.id"}
+    good = support.post(
+        "/api/procedures/preview",
+        json={
+            "slug": "puesto",
+            "name": "Puesto",
+            "steps": [
+                {
+                    "id": "lector",
+                    "kind": "install",
+                    "title": "Lector",
+                    "params": {"file": "Lector/Lector.msi"},
+                },
+                {"id": "falta", "kind": "install", "title": "Falta", "params": {"file": "no.msi"}},
+            ],
+        },
+    ).json()
+    assert good["errors"] == []
+    assert "msiexec" in (good["steps"][0]["command"] or "")
+    assert {c["label"]: c["status"] for c in good["checks"]}["Falta"] == "fail"
+    assert support.client.get("/api/procedures/puesto").status_code == 404  # no se guardó
+    installers = support.client.get("/api/procedures/installers").json()
+    assert [i["file"] for i in installers] == ["Lector\\Lector.msi"]

@@ -58,7 +58,7 @@ from ..base import (
 )
 from ..runner import tool_path
 from ..winops import service_state, split_command_line
-from .discover import discover
+from .discover import discover, installer_rows
 
 MSIEXEC = tool_path("msiexec.exe")
 _OK_EXIT = (0, 1641, 3010)
@@ -695,6 +695,24 @@ def procedure_tools(
             summary = f"Se harán {len(pending)} pasos en orden; se detiene en cada paso manual."
         return summary, checks, needs_admin
 
+    def describe(procedure: Procedure, steps: list[ProcedureStep]) -> list[PlanStep]:
+        return [
+            step(
+                f"{s.title}{' (opcional)' if s.optional else ''}",
+                _equivalent(s),
+                "Lo hace el técnico" if s.kind in (StepKind.MANUAL, StepKind.REBOOT) else None,
+            )
+            for s in steps
+        ]
+
+    def inspect(
+        procedure: Procedure, env: SupportEnvironment
+    ) -> tuple[list[PlanStep], list[Check]]:
+        checks, _needs_admin = preflight(procedure, list(procedure.steps), env, tools())
+        return describe(procedure, list(procedure.steps)), checks
+
+    service.attach(inspect, installer_rows)
+
     def plan_steps(params: Params, _env: SupportEnvironment) -> list[PlanStep]:
         run = service.run(params["run"]) if params.get("run") else None
         procedure = (
@@ -702,14 +720,7 @@ def procedure_tools(
             if run
             else service.get(params["procedure"], int(params.get("version") or 0) or None)
         )
-        return [
-            step(
-                f"{s.title}{' (opcional)' if s.optional else ''}",
-                _equivalent(s),
-                "Lo hace el técnico" if s.kind in (StepKind.MANUAL, StepKind.REBOOT) else None,
-            )
-            for s in service.pending_steps(procedure, run)
-        ]
+        return describe(procedure, service.pending_steps(procedure, run))
 
     def run_procedure(params: Params, ctx: ToolContext) -> ToolResult:
         if params.get("run"):

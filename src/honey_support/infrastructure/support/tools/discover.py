@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from honey_support.application.support.ports import ToolContext
+from honey_support.application.support.ports import SupportEnvironment, ToolContext
 from honey_support.domain.installer_profiles import (
     PROFILES,
     SCAN_BYTES,
@@ -90,13 +90,14 @@ def _read_head(path: Path, size: int = SCAN_BYTES) -> bytes:
         return b""
 
 
-def walk(base: Path, ctx: ToolContext) -> tuple[list[Path], bool]:
+def walk(base: Path, ctx: ToolContext | None) -> tuple[list[Path], bool]:
     """Archivos bajo `base`, con límites de profundidad, cantidad y tiempo. (archivos, recortado)."""
     found: list[Path] = []
     deadline = time.monotonic() + TIME_LIMIT_S
     stack: list[tuple[Path, int]] = [(base, 0)]
     while stack:
-        ctx.cancel.raise_if_cancelled()
+        if ctx is not None:
+            ctx.cancel.raise_if_cancelled()
         folder, depth = stack.pop()
         try:
             entries = sorted(os.scandir(folder), key=lambda e: e.name.casefold())
@@ -221,6 +222,15 @@ def ambiguous_folders(base: Path, candidates: list[Candidate]) -> list[tuple[str
             folder = str(Path(item.file).parent)
             counts[folder] = counts.get(folder, 0) + 1
     return [(f if f != "." else str(base.name), n) for f, n in counts.items() if n > 1]
+
+
+def installer_rows(env: SupportEnvironment) -> list[dict[str, Any]]:
+    """Los candidatos de toda la carpeta de instaladores, para el editor de procesos."""
+    base = (env.data_root / "instaladores").resolve()
+    if not base.is_dir():
+        return []
+    files, _truncated = walk(base, None)
+    return [c.row() for c in classify(base, files) if c.step]
 
 
 def discover(params: Params, ctx: ToolContext) -> ToolResult:

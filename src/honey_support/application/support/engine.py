@@ -332,6 +332,10 @@ class SupportEngine:
         active.context.info("Se detendrá al terminar el paso en curso")
         return True
 
+    def environment(self) -> SupportEnvironment:
+        """El entorno con el que se revisaría una acción ahora (datos, permisos, sesión)."""
+        return self._environment()
+
     def export_diagnostic(self, run_id: str) -> Path:
         """Un `.zip` con la ejecución, su registro y sus adjuntos, en `salidas/diagnosticos`."""
         return write_diagnostic(self.load(run_id), self._environment().data_root)

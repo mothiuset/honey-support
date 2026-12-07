@@ -11,6 +11,7 @@ import support_demo
 from playwright.sync_api import Page, expect
 from support_demo import HOSTILE_FOLDER, REMOVED
 from test_ui import open_view, shot
+from ui_server import UiServer
 
 from simulated_windows import (
     SimulatedDomain,
@@ -164,14 +165,57 @@ def test_procedures_list_templates_and_save_a_version(page: Page) -> None:
     card = page.locator('[data-procedure="mi-proceso"]')
     expect(card.get_by_text("Versión 1")).to_be_visible()
     card.get_by_role("button", name="Editar").click()
+    page.get_by_role("button", name="Editar como JSON").click()
     editor = page.get_by_label("Definición del proceso en JSON")
     editor.fill(editor.input_value().replace('"Mi proceso"', '"Mi proceso v2"'))
     page.get_by_role("button", name="Guardar versión").click()
     expect(page.get_by_text("como versión 2.")).to_be_visible()
     page.get_by_role("button", name="Nuevo proceso").click()
+    page.get_by_role("button", name="Editar como JSON").click()
     page.get_by_label("Definición del proceso en JSON").fill("{ no es json")
+    # Con el JSON roto no se vuelve al formulario: se perdería lo escrito.
+    expect(page.get_by_role("button", name="Formulario")).to_be_disabled()
     page.get_by_role("button", name="Guardar versión").click()
     expect(page.get_by_text("no es JSON válido")).to_be_visible()
+
+
+def test_procedure_is_built_without_writing_json(page: Page, ui: UiServer) -> None:
+    folder = ui.directory / "instaladores" / "Lector"
+    folder.mkdir(parents=True)
+    (folder / "Lector.msi").write_bytes(b"msi ficticio")
+    open_view(page, "Procesos de instalación")
+    page.get_by_role("button", name="Nuevo proceso").click()
+    editor = page.get_by_role("region", name="Editar proceso")
+    editor.get_by_label("Nombre", exact=True).fill("Puesto de recepción")
+    editor.get_by_label("Identificador").first.fill("recepcion")
+    # Agregar desde la carpeta de instaladores trae el paso con su archivo.
+    editor.get_by_label("Desde la carpeta de instaladores").select_option(
+        label="Lector\\Lector.msi (Windows Installer (MSI))"
+    )
+    editor.get_by_role("button", name="Agregar instalador").click()
+    steps = editor.get_by_role("listitem", name=re.compile(r"^Paso \d+$"))
+    expect(steps).to_have_count(4)
+    # Subirlo al primer lugar sin arrastrar.
+    for _ in range(3):
+        steps.nth(3 - _).get_by_role("button", name="Subir").click()
+    expect(steps.first.get_by_label("Archivo (dentro de instaladores)")).to_have_value(
+        "Lector\\Lector.msi"
+    )
+    # Un identificador inválido se marca en su campo, con el motivo del servidor.
+    steps.nth(1).get_by_label("Identificador").fill("Con Mayúsculas")
+    expect(steps.nth(1).get_by_role("alert")).to_be_visible()
+    steps.nth(1).get_by_label("Identificador").fill("instalar")
+    # La revisión del borrador muestra el comando equivalente sin ejecutar nada.
+    review = editor.get_by_role("region", name="Revisión del borrador")
+    expect(review.get_by_text("Así se ejecutaría")).to_be_visible()
+    expect(review.get_by_text(re.compile(r"msiexec /i .*Lector\.msi"))).to_be_visible()
+    shot(page, "39-editor-procesos")
+    # El JSON es el mismo objeto.
+    editor.get_by_role("button", name="Editar como JSON").click()
+    expect(editor.get_by_label("Definición del proceso en JSON")).to_contain_text("recepcion")
+    editor.get_by_role("button", name="Formulario").click()
+    page.get_by_role("button", name="Guardar versión").click()
+    expect(page.get_by_text("Guardado «Puesto de recepción» como versión 1.")).to_be_visible()
 
 
 def test_a_procedure_waiting_for_the_technician_is_not_reported_as_done(page: Page) -> None:
@@ -179,6 +223,7 @@ def test_a_procedure_waiting_for_the_technician_is_not_reported_as_done(page: Pa
     marcar el paso que sigue."""
     open_view(page, "Procesos de instalación")
     page.get_by_role("button", name="Nuevo proceso").click()
+    page.get_by_role("button", name="Editar como JSON").click()
     page.get_by_label("Definición del proceso en JSON").fill(
         """{"slug": "espera-tecnico", "name": "Espera al técnico", "steps": [
         {"id": "token", "kind": "manual", "title": "Conectar el token"},
