@@ -225,6 +225,15 @@ las anteriores se conservan.
 - Copie los instaladores a `HoneySupport-datos\instaladores` (la ruta del paso es relativa a esa
   carpeta). Un `.msi` se instala en silencio con `msiexec`; un `.exe` con los argumentos del paso.
   Cada instalador corre desde su propia carpeta, donde suele buscar sus archivos auxiliares.
+- **Buscar instaladores** recorre `instaladores` (o una subcarpeta) sin ejecutar nada y propone un
+  paso por instalador: reconoce la tecnología (MSI, WiX Burn, NSIS, Inno Setup, InstallShield) y
+  sugiere sus argumentos silenciosos documentados, usa la transformación `.mst` de la misma carpeta
+  y reconoce Office Deployment Tool (`setup.exe` junto a su XML), con lo que el XML instala y
+  `/configure "archivo.xml"`. Los argumentos son una sugerencia: confírmelos con el fabricante.
+  Si una carpeta trae varios instaladores, lo dice y usted elige; nunca se ejecutan todos.
+- En un paso de instalación, `"if_installed": "skip"` con `"detect": "nombre"` omite el paso si el
+  programa ya está; `"update"` con `"min_version"` lo omite solo si ya tiene esa versión o una
+  mayor. `"ok_codes": [2]` acepta códigos de salida que el fabricante documenta como éxito.
 - Un paquete `.zip` o `.7z` oficial también sirve. **Revisar un paquete de instalación** lo lista
   sin extraer ni ejecutar nada, dice si se puede extraer con seguridad y qué instalador trae, y deja
   el paso listo para copiar con su SHA-256. Si trae varios instaladores, indique cuál en `entry`.

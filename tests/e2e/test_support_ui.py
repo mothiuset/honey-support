@@ -33,7 +33,7 @@ def test_catalog_groups_tools_and_hides_internal_ones(page: Page) -> None:
     open_view(page, "Herramientas")
     expect(page.get_by_role("heading", name="Soporte", level=1)).to_be_visible()
     # Las ficticias y los solucionadores reales visibles (las acciones internas no se listan).
-    expect(page.locator("[data-tool]")).to_have_count(14)
+    expect(page.locator("[data-tool]")).to_have_count(15)
     expect(page.locator('[data-tool="demo.remove"]')).to_have_count(0)
     page.locator('[data-tool="demo.analyze"]').click()
     expect(page.get_by_role("heading", name="Analizar espacio (ficticio)")).to_be_visible()

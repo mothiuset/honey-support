@@ -52,6 +52,7 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Directivas: causas (hora, Registry.pol, 1096, canal seguro), bloqueo sin controlador o puertos, respaldo y renombre de Registry.pol | `test_support_policies` | Dominio simulado; Registry.pol en una carpeta temporal |
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
+| Buscar instaladores: tecnología por marcas, MST, Office con su XML (sin entidades), carpeta ambigua, sin salir de `instaladores`, «ya instalado», códigos de éxito | `test_installer_discovery` | Disco real; programas instalados simulados |
 | Centro de actividad: contador, panel, ir al detalle y exportar diagnóstico | `test_support_ui::test_activity_center_follows_a_run_and_exports_its_diagnostic` | Navegador real, herramientas ficticias |
 | Diagnóstico: JSON, registro y solo adjuntos propios; `.msi` con `/l*v` | `test_diagnostic`, `test_packages` | Disco real |
 | Dos copias con datos distintos: cerrar la abierta y tomar el turno, usar la abierta, misma carpeta sin preguntar | `test_lifecycle_real::TestTwoCopies` | Dos procesos y objetos de Windows reales (nombres de prueba) |
