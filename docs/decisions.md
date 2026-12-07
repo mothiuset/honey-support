@@ -364,6 +364,13 @@ prohíbe escribir directivas.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
 
+## Restricciones de Windows Update: pedir, no rodear (entrega 2)
+
+Lo que administra el dominio o MDM se pide: `updates.policy_request` (oculta, una acción por
+fila solo donde `requestable`) escribe la solicitud en `salidas` y no la envía. La revisión tiene
+huella (directiva, valor, origen y GPO), así la vista guardada avisa cuando quedó atrás y
+«Actualizar» muestra los cambios con el mecanismo común de versiones.
+
 ## Editor visual de procesos (PF-009)
 
 El formulario y el JSON editan el mismo texto: nunca hay dos copias que reconciliar, y con un JSON

@@ -11,10 +11,12 @@ renovarla; almacén de componentes → DISM) y se vuelve a buscar. Las directiva
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
+import socket
 import time
 import winreg
 import xml.etree.ElementTree as ElementTree
@@ -25,7 +27,15 @@ from urllib.parse import urlparse
 
 from honey_support.application.ports import CancelToken
 from honey_support.application.support.ports import CommandOutput, SupportEnvironment, ToolContext
-from honey_support.domain.support import ActionLink, Check, CheckStatus, Risk, Tone, ToolResult
+from honey_support.domain.support import (
+    ActionLink,
+    Check,
+    CheckStatus,
+    FileRef,
+    Risk,
+    Tone,
+    ToolResult,
+)
 from honey_support.domain.update_policies import (
     AREA_LABELS,
     ORIGIN_GUIDANCE,
@@ -37,7 +47,7 @@ from honey_support.domain.update_policies import (
 from honey_support.infrastructure.windows.netdiag import tcp_port_open
 
 from .. import wupolicy
-from ..base import Params, SupportTool, col, fact, link, step, table, tool
+from ..base import Params, SupportTool, col, fact, link, step, table, text, tool
 from ..runner import tool_path
 from ..winops import powershell
 
@@ -473,6 +483,8 @@ def _policies(_params: Params, ctx: ToolContext) -> ToolResult:
             "origin": _origin_text(r),
             "link": r.link or "",
             "manage": ORIGIN_GUIDANCE[r.origin],
+            # Lo que no se cambia aquí se pide a quien lo administra (entrega 2).
+            "requestable": r.origin in (Origin.DOMAIN, Origin.MDM),
         }
         for r in found
     ]
@@ -534,6 +546,14 @@ def _policies(_params: Params, ctx: ToolContext) -> ToolResult:
                 ],
                 rows,
                 "id",
+                actions=[
+                    ActionLink(
+                        tool="updates.policy_request",
+                        label="Pedir excepción",
+                        params={"policy": "{id}"},
+                        when="requestable",
+                    )
+                ],
             )
         ],
         text=(
@@ -739,6 +759,104 @@ updates = SupportTool(
     review=_review,
 )
 
+
+def _policies_state(_params: Params, env: SupportEnvironment) -> str:
+    """Huella de lo que leyó la revisión: si cambia una directiva o su origen, quedó atrás."""
+    found = read_policies(env).restrictions
+    text = "|".join(
+        sorted(f"{r.key}\\{r.name}={r.value}@{r.origin.value}:{r.source}" for r in found)
+    )
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def exception_request(item: Restriction, device: str, reason: str) -> dict[str, object]:
+    """La solicitud para el administrador: qué directiva, de dónde viene y qué se pide."""
+    return {
+        "equipo": device,
+        "fecha": datetime.now(UTC).isoformat(timespec="seconds"),
+        "directiva": item.label,
+        "clave": f"{'HKCU' if item.scope == 'Usuario' else 'HKLM'}\\{item.key}\\{item.name}",
+        "valor_actual": item.value,
+        "efecto": item.meaning,
+        "origen": _origin_text(item),
+        "gpo": item.source,
+        "vinculo": item.link,
+        "pedido": "Que esta directiva deje de aplicarse a este equipo (no configurada) o una "
+        "excepción para él",
+        "motivo": reason or None,
+    }
+
+
+def _request_text(request: dict[str, object]) -> str:
+    labels = {
+        "equipo": "Equipo",
+        "fecha": "Fecha",
+        "directiva": "Directiva",
+        "clave": "Clave",
+        "valor_actual": "Valor actual",
+        "efecto": "Qué hace",
+        "origen": "Origen",
+        "gpo": "GPO",
+        "vinculo": "Vínculo",
+        "pedido": "Se pide",
+        "motivo": "Motivo",
+    }
+    lines = ["Solicitud de excepción de Windows Update", ""]
+    lines += [f"{labels[k]}: {v}" for k, v in request.items() if v not in (None, "")]
+    lines += ["", "Generado por Honey Support. No se envió a ningún lado."]
+    return "\n".join(lines)
+
+
+def _policy_request(params: Params, ctx: ToolContext) -> ToolResult:
+    found = {f"{r.scope}-{r.name}": r for r in read_policies(ctx.env).restrictions}
+    item = found.get(str(params["policy"]))
+    if item is None:
+        raise ValueError("Esa directiva ya no se aplica: vuelva a revisar las restricciones")
+    if item.origin not in (Origin.DOMAIN, Origin.MDM):
+        raise ValueError("Solo se pide excepción de lo que administra el dominio o MDM")
+    request = exception_request(item, socket.gethostname(), str(params.get("reason") or ""))
+    stem = f"excepcion-wu-{re.sub(r'[^A-Za-z0-9]+', '-', item.name)}"
+    text_path = ctx.output_path(f"{stem}.txt")
+    json_path = ctx.output_path(f"{stem}.json")
+    text_path.write_text(_request_text(request), encoding="utf-8")
+    json_path.write_text(json.dumps(request, ensure_ascii=False, indent=2), encoding="utf-8")
+    return ToolResult(
+        summary=[fact("Directiva", item.label), fact("Origen", _origin_text(item))],
+        checks=[
+            Check(
+                label="Solicitud lista",
+                status=CheckStatus.OK,
+                detail="Entréguela a quien administra la GPO o MDM; Honey Support no la envía "
+                "ni cambia la directiva",
+            )
+        ],
+        files=[
+            FileRef(label="Solicitud (texto)", path=str(text_path)),
+            FileRef(label="Solicitud (JSON)", path=str(json_path)),
+        ],
+        verified=text_path.is_file() and json_path.is_file(),
+    )
+
+
+policy_request_tool = SupportTool(
+    tool(
+        "updates.policy_request",
+        "Sistema",
+        "Pedir excepción de una directiva de Windows Update",
+        "Prepara para el administrador una solicitud con la directiva, su valor, la GPO o MDM que "
+        "la aplica y qué se pide. No envía nada ni cambia la directiva.",
+        Risk.READ,
+        params=[
+            text("policy", "Directiva", required=True, pattern=r"[A-Za-z0-9 _.-]{1,120}"),
+            text("reason", "Motivo (opcional)", pattern=r"[^<>]{0,300}"),
+        ],
+        hidden=True,
+        instant=True,
+    ),
+    lambda p, _e: [step(f"Escribir la solicitud de {p['policy']} en salidas")],
+    _policy_request,
+)
+
 policies_tool = SupportTool(
     tool(
         "updates.policies",
@@ -760,6 +878,7 @@ policies_tool = SupportTool(
         ),
     ],
     _policies,
+    state=_policies_state,
 )
 
-TOOLS = [updates, policies_tool]
+TOOLS = [updates, policies_tool, policy_request_tool]
