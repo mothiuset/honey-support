@@ -249,7 +249,16 @@ def adopt_legacy_portable() -> str | None:
     nada se copia ni se borra. Después `swap_in` cambia solo el programa. Devuelve un aviso si no
     se pudo; en ese caso todo queda como estaba.
     """
-    if PORTABLE.exists() or not LEGACY_PORTABLE.is_dir():
+    if not LEGACY_PORTABLE.is_dir():
+        return None
+    if PORTABLE.exists():
+        # Las dos existen: no se mezclan. Se avisa si la antigua todavía guarda datos.
+        if (LEGACY_PORTABLE / "HoneyCheck-datos").is_dir():
+            print(
+                f"Aviso: {LEGACY_PORTABLE}\\HoneyCheck-datos sigue ahí. Honey Support la usa si la "
+                f"mueve dentro de {PORTABLE} (con la app cerrada); no se movió nada.",
+                file=sys.stderr,
+            )
         return None
     if app_running(LEGACY_PORTABLE):
         return (

@@ -14,6 +14,7 @@ import threading
 from collections.abc import Callable, Sequence
 from ctypes import wintypes
 
+_ERROR_ACCESS_DENIED = 5
 _ERROR_ALREADY_EXISTS = 183
 _WAIT_OBJECT_0 = 0
 _POLL_MS = 300
@@ -67,6 +68,11 @@ class SingleInstance:
             ctypes.set_last_error(0)
             handle = _kernel32.CreateMutexW(None, False, self._mutex_name(name))
             error = ctypes.get_last_error()
+            if not handle and error == _ERROR_ACCESS_DENIED:
+                # Lo creó una instancia elevada (integridad alta): existe, aunque no se pueda abrir.
+                _close(created)
+                self._existing = name
+                return False
             if not handle:
                 _close(created)
                 raise ctypes.WinError(error)
