@@ -257,6 +257,15 @@ las anteriores se conservan.
   interrumpido avisa que pudo quedar a medias. Una ejecución solo continúa en el equipo donde
   empezó y con la misma definición, aunque después guarde otra versión.
 
+## Centro de actividad
+
+En la barra de estado, **Actividad** (o «1 acción en curso») abre un panel que no tapa la pantalla:
+lo que corre arriba, con su paso actual, una barra de avance, la duración y la última línea del
+registro, y lo último que terminó. **Ver detalle** lleva a la ejecución en el Historial; Esc o
+**Cerrar** lo cierran. En el detalle, **Exportar diagnóstico** guarda en `salidas\diagnosticos` un
+`.zip` con la ejecución, su registro y lo que dejó en su carpeta de salidas (por ejemplo, el
+registro detallado de un `.msi`) para quien revise el caso. No se envía nada.
+
 ## Limpiar el historial
 
 **Soporte > Datos de Honey Support > Limpiar el historial de Honey Support** borra lo que Honey

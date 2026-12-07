@@ -136,6 +136,11 @@ export const stopRun = createAppThunk(
   },
 )
 
+export const exportDiagnostic = createAppThunk(
+  'support/diagnostic',
+  async (runId: string, { extra }) => extra.useCases.support.diagnostic(runId),
+)
+
 export const closeTool = createAppThunk(
   'support/close',
   (_: undefined, { dispatch }) => {

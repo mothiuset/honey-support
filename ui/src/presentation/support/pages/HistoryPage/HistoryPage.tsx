@@ -1,6 +1,7 @@
 import type { Run } from '@/application'
 import {
   Button,
+  Copyable,
   DataTable,
   Lede,
   Tag,
@@ -70,6 +71,41 @@ export function HistoryPage() {
         {view.run ? (
           <>
             <RunView run={view.run} onCancel={view.cancel} onStop={view.stop} />
+            <Toolbar align="center">
+              <Button
+                size="small"
+                onClick={() => {
+                  if (view.runId) void view.exportDiagnostic(view.runId)
+                }}
+              >
+                Exportar diagnóstico
+              </Button>
+              {view.diagnostic ? (
+                <span role="status">
+                  {view.diagnostic.path ? (
+                    <>
+                      Guardado en salidas\diagnosticos:{' '}
+                      <Copyable text={view.diagnostic.path}>
+                        {view.diagnostic.text}
+                      </Copyable>
+                    </>
+                  ) : (
+                    view.diagnostic.text
+                  )}
+                </span>
+              ) : null}
+              {view.diagnostic?.folder ? (
+                <Button
+                  size="small"
+                  tone="ghost"
+                  onClick={() => {
+                    openFolder(view.diagnostic?.folder ?? undefined)
+                  }}
+                >
+                  Abrir la carpeta
+                </Button>
+              ) : null}
+            </Toolbar>
             {view.run.result ? (
               <ResultView result={view.run.result} onOpenFolder={openFolder} />
             ) : null}

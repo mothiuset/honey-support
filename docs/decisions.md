@@ -364,6 +364,14 @@ prohíbe escribir directivas.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
 
+## Centro de actividad y diagnóstico (PF-006)
+
+El panel usa `/api/support/runs` y las ejecuciones que la pantalla ya sigue; consulta cada 2 s solo
+abierto o con algo en curso. Un `.msi` sin `/l` propio se instala con `/l*v` en la carpeta de
+salidas de la ejecución: sin ese registro un 1603 no se puede explicar. «Exportar diagnóstico»
+empaqueta la ejecución, su registro (ya redactado) y solo adjuntos dentro de la carpeta de datos,
+de hasta 20 MB cada uno.
+
 ## Limpiar el historial (PF-011)
 
 Solo lo propio y regenerable: registros de acciones terminadas, preparación de paquetes sin un

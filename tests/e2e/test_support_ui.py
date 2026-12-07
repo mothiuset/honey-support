@@ -133,6 +133,27 @@ def test_long_run_can_be_cancelled_and_appears_in_history(page: Page) -> None:
     expect(page.get_by_text("Cancelado por el técnico")).to_be_attached()
 
 
+def test_activity_center_follows_a_run_and_exports_its_diagnostic(page: Page) -> None:
+    go(page, "#soporte?tool=demo.slow")
+    page.get_by_role("button", name="Revisar antes de hacerlo").click()
+    page.get_by_role("button", name="Tarea larga (ficticia)").click()
+    toggle = page.get_by_role("button", name=re.compile(r"acci(ón|ones) en curso"))
+    expect(toggle).to_be_visible(timeout=10000)
+    toggle.click()
+    center = page.get_by_role("region", name="Centro de actividad")
+    item = center.locator("li").filter(has_text="Tarea larga (ficticia)").first
+    expect(item).to_contain_text("En curso")
+    shot(page, "37-actividad")
+    page.get_by_role("main").get_by_role("button", name="Cancelar").click()
+    expect(item).to_contain_text("Cancelado", timeout=10000)
+    item.get_by_role("link", name="Ver detalle").click()
+    expect(center).to_have_count(0)  # el panel se cierra al ir al detalle
+    expect(page.get_by_role("heading", name="Tarea larga (ficticia)", level=1)).to_be_visible()
+    page.get_by_role("button", name="Exportar diagnóstico").click()
+    expect(page.get_by_role("status").filter(has_text="Guardado en salidas")).to_be_visible()
+    shot(page, "38-diagnostico")
+
+
 def test_procedures_list_templates_and_save_a_version(page: Page) -> None:
     open_view(page, "Procesos de instalación")
     for name in ("Equipo recién formateado", "Paquete de oficina", "Firma digital (token)"):

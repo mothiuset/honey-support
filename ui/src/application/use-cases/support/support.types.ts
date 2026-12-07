@@ -39,6 +39,7 @@ export interface SupportUseCases {
   run(runId: string): Promise<Run>
   cancel(runId: string): Promise<void>
   stop(runId: string): Promise<void>
+  diagnostic(runId: string): Promise<{ path: string; folder: string }>
   history(): Promise<readonly Run[]>
   versions(tool: string): Promise<readonly Run[]>
   changed(runId: string): Promise<boolean | null>

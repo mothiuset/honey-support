@@ -1,0 +1,138 @@
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid rgb(246 235 217 / 18%);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  background: rgb(246 235 217 / 12%);
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--honey);
+}
+
+/* Panel no modal sobre la barra de estado: la pantalla de abajo sigue usable. */
+.panel {
+  position: fixed;
+  right: 8px;
+  bottom: calc(var(--status-height) + 8px);
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(420px, calc(100vw - 16px));
+  max-height: min(60vh, 560px);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+  white-space: normal;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title,
+.last,
+.step {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  display: grid;
+  gap: 4px;
+}
+
+.progress > progress {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: var(--hairline);
+  appearance: none;
+}
+
+.progress > progress::-webkit-progress-bar {
+  background: var(--hairline);
+}
+
+.progress > progress::-webkit-progress-value {
+  background: var(--honey);
+}
+
+.meta,
+.last,
+.step,
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.empty {
+  padding: 16px 12px;
+}
+
+/* En pantallas estrechas la barra conserva los permisos: «1 en curso». */
+@media (max-width: 760px) {
+  .toggle {
+    padding: 0 8px;
+  }
+
+  .wide {
+    display: none;
+  }
+}
