@@ -156,6 +156,15 @@ lo encontrado y busca actualizaciones de verdad para comprobarlo; si la búsqued
 indica el arreglo siguiente (caché, almacén de componentes) y se vuelve a buscar. Los errores de
 aplicaciones de la Tienda se muestran aparte: no son de Windows Update.
 
+**Restricciones de Windows Update.** Lista cada directiva que cambia Windows Update en el equipo
+(acceso del usuario, actualizaciones automáticas, servidor de la empresa, controladores,
+aplazamientos, pausas y versión objetivo), qué hace y de dónde viene: la GPO de dominio por su
+nombre y la unidad organizativa donde está vinculada, la directiva local o MDM. Si ninguna fuente
+la explica, lo dice («desconocido o residual») en vez de adivinar. Honey Support no cambia
+ninguna: la tabla dice dónde se cambia (GPMC, gpedit.msc o la consola MDM). «Windows Update no
+actualiza» las muestra en su revisión y, si la causa es solo administrativa, no propone renovar la
+caché ni reparar componentes.
+
 **Windows dañado.** Primero revisa en segundos el almacén de componentes; DISM corre solo si está
 dañado. Después SFC revisa los archivos del sistema; el avance se ve en vivo, porque puede tardar
 de 10 a 15 minutos. El resultado dice cuántos archivos reparó y cuáles no pudo; si quedó alguno,

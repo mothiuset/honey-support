@@ -421,12 +421,18 @@ class SimulatedUpdates:
     pending: int = 4
     stopped: set[str] = field(default_factory=set)
     calls: list[str] = field(default_factory=list)
+    # Directivas ficticias (clave de equipo y AU) y la GPO de dominio que las configura, si hay.
+    machine_policy: dict[str, object] = field(default_factory=dict)
+    au_policy: dict[str, object] = field(default_factory=dict)
+    gpo: str | None = None
 
     def __post_init__(self) -> None:
         for folder in ("SoftwareDistribution", "System32/catroot2"):
             (self.system_root / folder).mkdir(parents=True, exist_ok=True)
 
     def search_code(self) -> int:
+        if self.machine_policy.get("DisableWindowsUpdateAccess") == 1:
+            return 0x8024002E
         if self.services_disabled:
             return 0x80070422
         if self.cache_broken:
@@ -474,7 +480,32 @@ class SimulatedUpdates:
             lambda policy: (policy.wsus or "servidores de Microsoft", self.online),
         )
         monkeypatch.setattr(updates, "_pause", lambda _s: None)
+        monkeypatch.setattr(updates, "read_policies", lambda _env: self.policy_reading())
         return self
+
+    def policy_reading(self) -> Any:
+        from honey_support.domain.update_policies import (
+            AU_KEY,
+            MACHINE_KEY,
+            Origin,
+            PolEntry,
+            PolicySource,
+            restrictions,
+        )
+        from honey_support.infrastructure.support.wupolicy import PolicyReading
+
+        sources = []
+        if self.gpo:
+            entries = [PolEntry(MACHINE_KEY, n, 4, b"") for n in self.machine_policy] + [
+                PolEntry(AU_KEY, n, 4, b"") for n in self.au_policy
+            ]
+            sources.append(
+                PolicySource.from_pol(Origin.DOMAIN, entries, self.gpo, "OU=Equipos,DC=ficticio")
+            )
+        return PolicyReading(
+            restrictions(self.machine_policy, self.au_policy, {}, sources),
+            sources=len(sources),
+        )
 
     def run(
         self,

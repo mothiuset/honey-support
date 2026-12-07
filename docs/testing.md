@@ -55,6 +55,8 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Procesos: estado global, solo el paso que sigue y solo manuales como hechos, terminada sin acciones, cancelar y reanudar sin repetir, otro equipo rechazado, definición fijada | `test_procedure_states`, `test_support_ui` | Disco real, ejecutor simulado |
 | Paquetes ZIP/7Z: rutas peligrosas, vínculos, cifrado, duplicados, bombas, tamaño falseado, ZIP dañado, SHA-256, firma ausente o alterada, varios instaladores, cuarentena, bloqueo WDAC que detiene aunque sea opcional, reanudar sin extraer de nuevo, cancelar, espacio, original intacto, revisión sin extraer | `test_packages` | Disco real, firma y comandos simulados |
 | `.7z` creado y extraído con `tar.exe`, `.zip`, firma real de Microsoft y ejecución real del instalador desde su carpeta; uno sin firma rechazado | `test_packages_real` | Real (`where.exe /?`, no cambia nada) |
+| Restricciones de Windows Update: `Registry.pol` (y dañado), no configurada frente a 0, origen de dominio, local, MDM o desconocido, aplazamientos, pausas, WSUS y usuario; GPO de dominio con servicios sanos sin proponer caché ni DISM; directiva que deshabilita Windows Update | `test_update_policies` | Puro y simulación del solucionador |
+| Restricciones y su origen leídas en este equipo; `Registry.pol` local real | `test_update_policies_real` | Real, solo lectura |
 | Índice de acciones: nunca leído como registro, líneas cortadas descartadas, rehecho si falta | `test_run_journal` | Disco real |
 | SNMP: codificación y decodificación de respuestas | `test_support_parts` | Paquetes construidos en la prueba |
 | Recorrido de carpetas sin seguir uniones | `test_support_parts` | Real, con unión creada por la prueba |
@@ -119,6 +121,9 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] Impresora de red real: SNMP, página de prueba, agregar por IP y vaciar cola
 - [ ] Certificados reales de token (Andes, Certicámara, GSE): listar, exportar e instalar raíz
 - [ ] Procesos de instalación con instaladores reales en `HoneySupport-datos\instaladores`
+- [ ] «Restricciones de Windows Update» en un equipo de dominio con una GPO real que las aplique,
+      con usuario estándar y con elevación de otra cuenta (en este equipo, sin dominio, solo se
+      leyó una directiva local)
 - [ ] Un paquete oficial real (`.zip` de Adobe Reader u otro autorizado) instalado de punta a punta,
       y la cuarentena real de un antivirus detectada (en este equipo solo corrió un `.7z` y un
       `.zip` con un ejecutable de Windows que no instala nada)
