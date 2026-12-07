@@ -8,8 +8,8 @@
     "build": "tsc -p tsconfig.app.json --noEmit && vite build",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint src vite.config.ts",
-    "format": "prettier --config ../../../prettier.config.mjs --write src vite.config.ts eslint.config.js",
-    "format:check": "prettier --config ../../../prettier.config.mjs --check src vite.config.ts eslint.config.js",
+    "format": "prettier --write src vite.config.ts eslint.config.js prettier.config.mjs",
+    "format:check": "prettier --check src vite.config.ts eslint.config.js prettier.config.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {

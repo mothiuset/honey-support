@@ -1,1 +1,5 @@
+# LF en todo clon, aunque core.autocrlf=true: Prettier y las pruebas comparan LF.
+* text=auto eol=lf
 *.cmd text eol=crlf
+*.ico binary
+*.png binary
