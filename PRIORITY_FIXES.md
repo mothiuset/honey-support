@@ -4,7 +4,7 @@ Documento vivo de propuestas pendientes. Mantener exclusivamente en la rama `pro
 
 ## PF-001 — Soporte nativo para paquetes de instalación ZIP
 
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07, `feat(procesos): paquetes .zip y .7z autorizados`); falta la validación con un paquete oficial real y una cuarentena real. **Prioridad:** alta.
 
 ### Contexto
 
@@ -21,10 +21,10 @@ El motor de procesos de instalación admite MSI y ejecutables locales, pero no t
 
 ### Criterios de aceptación
 
-- [ ] Un paquete ZIP legítimo y autorizado puede utilizarse en un procedimiento de instalación.
-- [ ] Los paquetes dañados, rutas maliciosas, firmas no confiables y bloqueos de seguridad se gestionan con errores claros.
-- [ ] Los procesos MSI/EXE existentes mantienen su comportamiento.
-- [ ] Pruebas unitarias, integración y documentación de configuración y operación.
+- [x] Un paquete ZIP legítimo y autorizado puede utilizarse en un procedimiento de instalación (real: `.zip` y `.7z` con un ejecutable firmado por Microsoft, `test_packages_real`).
+- [x] Los paquetes dañados, rutas maliciosas, firmas no confiables y bloqueos de seguridad se gestionan con errores claros (`test_packages`; la cuarentena real queda pendiente).
+- [x] Los procesos MSI/EXE existentes mantienen su comportamiento (ahora corren desde su carpeta en vez de System32).
+- [x] Pruebas unitarias, integración y documentación de configuración y operación.
 
 
 ## Evidencia de validación — 2026-11-30
@@ -36,7 +36,7 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - Admitir ambos formatos con un proveedor de extracción confiable; inventariar contenido sin ejecutar, seleccionar explícitamente el entrypoint y conservar la estructura de archivos auxiliares.
 - Para paquetes legítimos y autorizados, gestionar un espacio de preparación aislado, conservar intacto el archivo comprimido original, ejecutar únicamente el entrypoint aprobado una vez por paso completado y limpiar únicamente artefactos temporales propios conforme al resultado y política de retención.
 - Si se observa eliminación o cuarentena de un ejecutable (caso reportado de Adobe Reader), detener y mostrar diagnóstico; exigir resolución aprobada por seguridad institucional. No diseñar extracción o ejecución para evadir controles.
-- [ ] Pruebas ZIP/7Z, múltiples ejecutables, errores, cancelación, integridad del original y bloqueo de seguridad.
+- [x] Pruebas ZIP/7Z, múltiples ejecutables, errores, cancelación, integridad del original y bloqueo de seguridad.
 
 ## PF-002 — Instancias y datos portables
 **Estado:** pendiente. **Prioridad:** alta.
@@ -49,14 +49,14 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [ ] Plan de preflight muestra fallos y pasos afectados antes de ejecutar.
 
 ## PF-004 — Integridad de estados y acciones
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07). **Prioridad:** alta.
 - Separar ejecución verificada, confirmación humana, omisión y fallo; impedir confirmación arbitraria de pasos automáticos y fuera de orden; fijar versión incluso para plantillas originales y validar equipo al reanudar.
-- [ ] Un paso automático no puede aparecer ejecutado por una marca manual; ejecución finalizada no ofrece acciones inválidas.
+- [x] Un paso automático no puede aparecer ejecutado por una marca manual; ejecución finalizada no ofrece acciones inválidas (`test_procedure_states`, e2e).
 
 ## PF-005 — Estado global y progreso
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** implementado (2026-12-07); «ejecutando» y «cancelando» siguen siendo del motor de soporte. **Prioridad:** alta.
 - Estados explícitos: pendiente, ejecutando, esperando intervención, reinicio pendiente, fallido, cancelando, cancelado, finalizado con omisiones y finalizado verificado.
-- [ ] 0/13 esperando técnico nunca muestra «Hecho y verificado»; 4/4 verificados muestra resultado correcto.
+- [x] 0/13 esperando técnico nunca muestra «Hecho y verificado»; 4/4 verificados muestra resultado correcto (`test_procedure_states`, e2e con captura).
 
 ## PF-006 — Centro de actividad y trazabilidad en vivo
 **Estado:** pendiente. **Prioridad:** alta.
@@ -65,12 +65,12 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [ ] Navegar mientras se instala PDF24/VLC y observar actividad sin interrumpirla; exportar diagnóstico con correlación de IDs y sin secretos.
 
 ## PF-007 — Lectura del índice de historial
-**Estado:** pendiente. **Prioridad:** media.
+**Estado:** implementado (2026-12-07). **Prioridad:** media.
 - Excluir indice.jsonl de los registros individuales; leerlo como JSON Lines; tolerar líneas dañadas y reconstruir índice de forma segura.
-- [ ] No se repite «Registro de acción ilegible: indice.jsonl» al consultar historial válido.
+- [x] No se repite «Registro de acción ilegible: indice.jsonl» al consultar historial válido (`test_run_journal`).
 
 ## PF-008 — Descubrimiento de paquetes y perfiles de instalación
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** parcial: un paquete con varios instaladores exige elegir (`entry`), los scripts se listan sin ejecutarse, y todo instalador usa su carpeta como directorio de trabajo. Pendiente: escaneo recursivo de carpetas, perfiles por fabricante y Office Deployment Tool. **Prioridad:** alta.
 - Escanear carpetas recursivamente y clasificar instaladores, dependencias y recursos; mostrar candidatos y exigir selección si hay ambigüedad, nunca ejecutar todo EXE automáticamente.
 - Directorio de trabajo configurable, por defecto carpeta del instalador; rutas relativas y variables de datos portables. Admitir CMD/BAT/PS1 autorizados con intérprete explícito, sin desactivar políticas.
 - Perfiles por fabricante y versión: argumentos documentados, idioma, componentes, propiedades MSI, MST, archivos de respuesta y códigos de salida; no inferir opciones correctas únicamente de una heurística. Permitir detección previa de versión instalada y política explícita de omitir/actualizar/reinstalar.
@@ -83,7 +83,7 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 - [ ] Crear y editar proceso sin escribir JSON; estado y acciones coherentes con cada paso.
 
 ## PF-010 — Cancelación y control de procesos
-**Estado:** pendiente. **Prioridad:** alta.
+**Estado:** parcial: cancelar conserva lo hecho, marca el paso interrumpido como posiblemente a medias y reanuda sin repetir; el árbol propio ya muere con el Job. Pendiente: «detener después del paso» y pausa en límites seguros. **Prioridad:** alta.
 - Cancelación de pasos pendientes y cancelación cooperativa de ejecución activa; distinguir detener después del paso de cancelar ahora. Advertir que terminar un instalador puede dejar cambios parciales; no matar procesos ajenos. Gestionar árbol propio, timeouts y estados persistentes; reconciliar instalación antes de reintentar. Pausa solo en límites seguros.
 - [ ] Cancelar antes/durante una instalación, conservar evidencia y reanudar sin duplicar pasos completados; ninguna promesa de rollback automático.
 
@@ -95,6 +95,6 @@ Compilación 0.2.0 / 6 (e75eefc). Prueba automática: PDF24 Creator 11.30.1 y VL
 
 ## Propuestas relacionadas
 
-- [Windows Update](PROPOSAL-WINDOWS-UPDATE.md)
-- [OneDrive: diagnóstico y recuperación de sincronización](PROPOSAL-ONEDRIVE-SYNC.md) — feature pendiente; prioridad por definir.
-- [Explorador de Windows: reparación profunda y optimización](PROPOSAL-EXPLORER-REPAIR.md) — feature pendiente; prioridad propuesta alta. Complementa el solucionador OneDrive.
+- [Windows Update](PROPOSAL-WINDOWS-UPDATE.md) — entrega 1 (diagnóstico de restricciones y su origen) implementada el 2026-12-07; la edición local sigue sin aprobar.
+- [OneDrive: diagnóstico y recuperación de sincronización](PROPOSAL-ONEDRIVE-SYNC.md) — implementado («OneDrive no sincroniza»); pendientes las validaciones reales con fallas.
+- [Explorador de Windows: reparación profunda y optimización](PROPOSAL-EXPLORER-REPAIR.md) — implementado («El Explorador está lento o se bloquea», «Grabar un bloqueo»); pendientes las validaciones reales y la comparación entre dos equipos.

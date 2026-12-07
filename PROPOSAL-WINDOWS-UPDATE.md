@@ -1,6 +1,6 @@
 # Propuesta: diagnóstico y gestión de restricciones de Windows Update
 
-**Estado:** propuesta para revisión; no implementada.  
+**Estado:** entrega 1 implementada (2026-12-07): «Restricciones de Windows Update» y su uso en el solucionador. Entregas 2 y 3 pendientes; la 3 requiere una decisión explícita.  
 **Fecha:** 25 de noviembre de 2026.  
 **Área:** Soporte → Sistema → Windows Update no actualiza.
 
