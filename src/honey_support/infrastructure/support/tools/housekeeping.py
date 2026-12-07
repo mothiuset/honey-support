@@ -112,7 +112,8 @@ def select(params: Params, env: SupportEnvironment, service: ProcedureService) -
         folder = env.data_root / "salidas"
         for item in sorted(folder.iterdir()) if folder.is_dir() else []:
             # Cada ejecución deja sus salidas en su propia subcarpeta.
-            newest = max((_mtime(p) for p in [item, *item.rglob("*")]), default=None)
+            stamps = [t for p in [item, *item.rglob("*")] if (t := _mtime(p)) is not None]
+            newest = max(stamps, default=None)
             if newest is not None and newest < cutoff:
                 chosen.outputs.append(item)
     return chosen
