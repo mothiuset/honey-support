@@ -31,6 +31,8 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- Paquetes `.zip` y `.7z` autorizados en los procesos: revisión sin extraer, extracción segura,
+  firma del instalador, cuarentena o bloqueo detectados sin sortearlos.
 - Procesos de instalación con estados honestos: espera al técnico, falta reiniciar, fallo,
   cancelado y terminado (con o sin omitidos); solo se marca el paso manual que sigue y una
   ejecución terminada no ofrece acciones. El historial ya no avisa «indice.jsonl ilegible».

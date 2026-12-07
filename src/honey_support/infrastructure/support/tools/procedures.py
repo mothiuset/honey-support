@@ -3,6 +3,7 @@ como herramienta. La secuencia y los estados los decide ProcedureService (aplica
 
 from __future__ import annotations
 
+import json
 import socket
 import winreg
 from collections.abc import Callable, Mapping
@@ -13,6 +14,7 @@ from typing import Any
 from honey_support.application.support.params import validate
 from honey_support.application.support.ports import SupportEnvironment, Tool, ToolContext
 from honey_support.application.support.procedures import ProcedureService
+from honey_support.domain.packages import EntryChoiceError, choose_entry, review
 from honey_support.domain.procedures import (
     MANUAL_KINDS,
     Procedure,
@@ -34,7 +36,21 @@ from honey_support.domain.support import (
 )
 from honey_support.infrastructure.windows.crypt32 import StoreLocation, list_certificates
 
-from ..base import Params, SupportTool, choice, col, fact, link, number, step, table, text, tool
+from .. import packages
+from ..base import (
+    Params,
+    SupportTool,
+    check,
+    choice,
+    col,
+    fact,
+    link,
+    number,
+    step,
+    table,
+    text,
+    tool,
+)
 from ..runner import tool_path
 from ..winops import service_state, split_command_line
 
@@ -108,14 +124,42 @@ class WindowsStepExecutor:
         path = self._installer(ctx.env, str(params.get("file") or ""))
         if not path.is_file():
             return False, f"No está el instalador {path}"
+        prepared = None
+        provenance = ""
+        if packages.is_package(path):
+            # Un paquete autorizado: se revisa, se extrae aparte y se ejecuta solo su instalador.
+            prepared = packages.prepare(
+                ctx,
+                path,
+                str(params.get("entry") or "") or None,
+                expected_sha256=str(params.get("sha256") or "") or None,
+                signature=str(params.get("signature") or "required"),
+            )
+            provenance = f"; {packages.describe(prepared)}"
+            path = prepared.entry
         args = split_command_line(str(params["args"])) if params.get("args") else []
         if path.suffix.lower() == ".msi":
             command = [MSIEXEC, "/i", str(path), "/qn", "/norestart", *args]
         else:
             command = [str(path), *args]
-        output = ctx.command(command, timeout_s=3600)
+        try:
+            # Su propia carpeta: muchos instaladores buscan ahí sus archivos auxiliares.
+            output = ctx.command(command, timeout_s=3600, cwd=path.parent)
+        except OSError as error:
+            reason = packages.security_reason(error)
+            if reason:
+                raise packages.SecurityBlocked(
+                    packages.blocked_message(path.name, reason)
+                ) from error
+            raise
+        ok = output.exit_code in _OK_EXIT
         reboot = " (requiere reiniciar)" if output.exit_code in (1641, 3010) else ""
-        return output.exit_code in _OK_EXIT, f"Código de salida {output.exit_code}{reboot}"
+        if prepared is not None:
+            if ok:
+                packages.discard(prepared)
+            else:
+                provenance += f"; lo extraído quedó en {prepared.folder}"
+        return ok, f"Código de salida {output.exit_code}{reboot}{provenance}"
 
     @staticmethod
     def _program(params: Mapping[str, Any], _ctx: ToolContext) -> tuple[bool, str]:
@@ -379,6 +423,79 @@ def _equivalent(item: ProcedureStep) -> str | None:
     return None
 
 
+def inspect_package(params: Params, ctx: ToolContext) -> ToolResult:
+    """Lo que trae un paquete, sin extraerlo ni ejecutarlo, y el paso listo para copiar."""
+    path = WindowsStepExecutor._installer(ctx.env, str(params["file"]))  # noqa: SLF001
+    if not path.is_file():
+        raise ValueError(f"No está {path.name} en HoneySupport-datos\\instaladores")
+    if not packages.is_package(path):
+        raise ValueError("Elija un paquete .zip o .7z")
+    digest = packages.sha256_of(path, ctx.cancel)
+    found = review(packages.entries_of(ctx, path))
+    try:
+        entry: str | None = choose_entry(found, None)
+        choice_detail = f"Se ejecutará «{entry}»"
+        choice_ok: bool | None = True
+    except EntryChoiceError as error:
+        entry, choice_detail, choice_ok = None, str(error), False
+    origin = packages.origin(path)
+    example = {
+        "id": "instalar",
+        "kind": "install",
+        "title": f"Instalar {path.stem}",
+        "params": {
+            "file": params["file"],
+            **({"entry": entry} if entry else {"entry": "<elija uno de la tabla>"}),
+            "args": "",
+            "sha256": digest,
+        },
+    }
+    return ToolResult(
+        summary=[
+            fact("Paquete", path.name),
+            fact("Tamaño", f"{path.stat().st_size / 1024**2:.1f} MB"),
+            fact("Expandido", f"{found.total_bytes / 1024**2:.1f} MB"),
+            fact("Entradas", str(found.entries)),
+            fact("SHA-256", digest),
+            fact("Origen", f"Descargado de {origin}" if origin else "Sin marca de descarga"),
+        ],
+        checks=[
+            check(
+                "Rutas seguras para extraer",
+                found.safe,
+                None
+                if found.safe
+                else "; ".join(f"{n or 'paquete'}: {r}" for n, r in found.problems[:5]),
+            ),
+            check("Instalador a ejecutar", choice_ok, choice_detail, warn=True),
+            check(
+                "Firma del instalador",
+                None,
+                "Se comprueba al prepararlo, antes de ejecutarlo: sin firma válida no se ejecuta "
+                "salvo que el paso diga «signature»: «optional»",
+            ),
+        ],
+        tables=[
+            table(
+                "candidatos",
+                "Instaladores y scripts del paquete",
+                [col("name", "Entrada"), col("kind", "Tipo")],
+                [{"name": n, "kind": "Instalador"} for n in found.installers]
+                + [{"name": n, "kind": "Script (paso «command»)"} for n in found.scripts],
+                "name",
+            ),
+            table(
+                "problemas",
+                "Lo que impide extraerlo",
+                [col("name", "Entrada"), col("reason", "Motivo")],
+                [{"name": n or "(paquete)", "reason": r} for n, r in found.problems],
+                "name",
+            ),
+        ],
+        text="Paso para el proceso:\n" + json.dumps(example, ensure_ascii=False, indent=2),
+    )
+
+
 def procedure_tools(
     service: ProcedureService, tools: Callable[[], Mapping[str, Tool]]
 ) -> list[SupportTool]:
@@ -426,6 +543,27 @@ def procedure_tools(
         return report(service.procedure_of(run), run)
 
     return [
+        SupportTool(
+            tool(
+                "procedure.package",
+                "Procesos de instalación",
+                "Revisar un paquete de instalación",
+                "Lista lo que trae un .zip o .7z de la carpeta de instaladores, sin extraerlo ni "
+                "ejecutarlo: si se puede extraer con seguridad, qué instalador ejecutaría y el paso "
+                "listo para el proceso.",
+                Risk.READ,
+                params=[
+                    text(
+                        "file",
+                        "Paquete dentro de HoneySupport-datos\\instaladores",
+                        required=True,
+                        pattern=r"[^:*?\"<>|]{1,200}\.(zip|7z|ZIP|7Z)",
+                    ),
+                ],
+            ),
+            lambda p, _e: [step(f"Leer el índice de {p['file']} y calcular su SHA-256")],
+            inspect_package,
+        ),
         SupportTool(
             tool(
                 "procedure.run",

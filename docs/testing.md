@@ -53,6 +53,8 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
 | Procesos: estado global, solo el paso que sigue y solo manuales como hechos, terminada sin acciones, cancelar y reanudar sin repetir, otro equipo rechazado, definición fijada | `test_procedure_states`, `test_support_ui` | Disco real, ejecutor simulado |
+| Paquetes ZIP/7Z: rutas peligrosas, vínculos, cifrado, duplicados, bombas, tamaño falseado, ZIP dañado, SHA-256, firma ausente o alterada, varios instaladores, cuarentena, bloqueo WDAC que detiene aunque sea opcional, reanudar sin extraer de nuevo, cancelar, espacio, original intacto, revisión sin extraer | `test_packages` | Disco real, firma y comandos simulados |
+| `.7z` creado y extraído con `tar.exe`, `.zip`, firma real de Microsoft y ejecución real del instalador desde su carpeta; uno sin firma rechazado | `test_packages_real` | Real (`where.exe /?`, no cambia nada) |
 | Índice de acciones: nunca leído como registro, líneas cortadas descartadas, rehecho si falta | `test_run_journal` | Disco real |
 | SNMP: codificación y decodificación de respuestas | `test_support_parts` | Paquetes construidos en la prueba |
 | Recorrido de carpetas sin seguir uniones | `test_support_parts` | Real, con unión creada por la prueba |
@@ -117,6 +119,9 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] Impresora de red real: SNMP, página de prueba, agregar por IP y vaciar cola
 - [ ] Certificados reales de token (Andes, Certicámara, GSE): listar, exportar e instalar raíz
 - [ ] Procesos de instalación con instaladores reales en `HoneySupport-datos\instaladores`
+- [ ] Un paquete oficial real (`.zip` de Adobe Reader u otro autorizado) instalado de punta a punta,
+      y la cuarentena real de un antivirus detectada (en este equipo solo corrió un `.7z` y un
+      `.zip` con un ejecutable de Windows que no instala nada)
 - [ ] Quitar restos de periféricos real (`pnputil /remove-device` y respaldo de un oem*.inf)
   y restaurarlos; solo se probó la agrupación y la lectura del árbol en este equipo y el
   quitado en la simulación

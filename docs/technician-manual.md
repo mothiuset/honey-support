@@ -208,6 +208,18 @@ las anteriores se conservan.
 
 - Copie los instaladores a `HoneySupport-datos\instaladores` (la ruta del paso es relativa a esa
   carpeta). Un `.msi` se instala en silencio con `msiexec`; un `.exe` con los argumentos del paso.
+  Cada instalador corre desde su propia carpeta, donde suele buscar sus archivos auxiliares.
+- Un paquete `.zip` o `.7z` oficial también sirve. **Revisar un paquete de instalación** lo lista
+  sin extraer ni ejecutar nada, dice si se puede extraer con seguridad y qué instalador trae, y deja
+  el paso listo para copiar con su SHA-256. Si trae varios instaladores, indique cuál en `entry`.
+  Al ejecutarlo, Honey Support lo extrae en `HoneySupport-datos\preparacion` (el paquete no se
+  toca), comprueba la firma del instalador (sin firma válida no lo ejecuta, salvo
+  `"signature": "optional"` en el paso) y borra lo extraído si terminó bien; si falló, lo deja
+  para revisarlo.
+- Si el antivirus pone en cuarentena el instalador o una directiva lo bloquea (caso visto con
+  Adobe Reader), el proceso se detiene en ese paso aunque sea opcional y lo explica. No lo
+  reintente hasta que el responsable de seguridad confirme que el paquete está autorizado: la
+  excepción se gestiona en la consola del antivirus o de directivas, no en Honey Support.
 - **Ejecutar** hace los pasos automáticos y se detiene en el primer paso manual o reinicio. Marque
   el paso como hecho en la tabla y pulse **Continuar el proceso**.
 - Un paso obligatorio que falla detiene el proceso; corrija la causa y use **Reintentar lo que

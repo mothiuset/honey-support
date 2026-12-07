@@ -45,6 +45,7 @@ class CommandRunner(Protocol):
         stdin: str | None = None,
         env: Mapping[str, str] | None = None,
         on_output: Callable[[str], None] | None = None,
+        cwd: Path | None = None,
     ) -> CommandOutput: ...
 
 
@@ -106,6 +107,7 @@ class ToolContext(Protocol):
         stdin: str | None = None,
         quiet: bool = False,
         on_output: Callable[[str], None] | None = None,
+        cwd: Path | None = None,
     ) -> CommandOutput: ...
 
     def backup_path(self, name: str) -> Path: ...
