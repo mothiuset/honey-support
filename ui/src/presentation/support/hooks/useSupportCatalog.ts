@@ -30,6 +30,7 @@ const ORDER = [
   'Registro',
   'Credenciales',
   'Procesos de instalación',
+  'Datos de Honey Support',
 ]
 
 const rank = (category: string) => {

@@ -250,6 +250,15 @@ las anteriores se conservan.
   interrumpido avisa que pudo quedar a medias. Una ejecución solo continúa en el equipo donde
   empezó y con la misma definición, aunque después guarde otra versión.
 
+## Limpiar el historial
+
+**Soporte > Datos de Honey Support > Limpiar el historial de Honey Support** borra lo que Honey
+Support escribió y ya no se usa: registros de acciones terminadas más antiguos que los días que
+elija (todas o solo las que tuvieron problemas), carpetas de preparación de paquetes que ningún
+proceso pendiente necesita y, si lo marca, salidas antiguas. La revisión dice cuánto se borra y qué
+se respeta. Por omisión exporta antes los registros a un `.zip` en `salidas`. Nunca toca respaldos,
+inventarios, instaladores, procesos sin terminar, lo que está en curso ni registros de Windows.
+
 ## Tratamiento de los archivos
 
 Los inventarios contienen seriales, nombres de equipo, direcciones MAC e IP y rutas que pueden
