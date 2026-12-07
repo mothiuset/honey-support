@@ -4,6 +4,8 @@ como herramienta. La secuencia y los estados los decide ProcedureService (aplica
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import socket
 import winreg
 from collections.abc import Callable, Mapping
@@ -15,6 +17,7 @@ from honey_support.application.support.params import validate
 from honey_support.application.support.ports import SupportEnvironment, Tool, ToolContext
 from honey_support.application.support.procedures import ProcedureService
 from honey_support.domain.packages import EntryChoiceError, choose_entry, review
+from honey_support.domain.preflight import ARCH_LABELS, normalized_machine, pe_machine, runs_on
 from honey_support.domain.procedures import (
     MANUAL_KINDS,
     Procedure,
@@ -27,6 +30,7 @@ from honey_support.domain.procedures import (
 )
 from honey_support.domain.support import (
     ActionLink,
+    Check,
     CheckStatus,
     Outcome,
     PlanStep,
@@ -496,10 +500,160 @@ def inspect_package(params: Params, ctx: ToolContext) -> ToolResult:
     )
 
 
+_HASH_UP_TO = 2 * 1024**3  # más grande, el SHA-256 se comprueba al prepararlo
+
+
+def this_machine() -> str:
+    return normalized_machine(
+        os.environ.get("PROCESSOR_ARCHITECTURE", ""), os.environ.get("PROCESSOR_ARCHITEW6432")
+    )
+
+
+def _architecture(path: Path) -> str | None:
+    try:
+        with path.open("rb") as handle:
+            return pe_machine(handle.read(4096))
+    except OSError:
+        return None
+
+
+def preflight(
+    procedure: Procedure,
+    pending: list[ProcedureStep],
+    env: SupportEnvironment,
+    tools: Mapping[str, Tool],
+) -> tuple[list[Check], bool]:
+    """Lo que impediría cada paso pendiente, sin cambiar nada (PF-003). Devuelve las
+    verificaciones y si esta ejecución necesita administrador."""
+    checks: list[Check] = []
+    needs_admin = False
+    machine = this_machine()
+    package_bytes = 0
+
+    def flag(item: ProcedureStep, status: CheckStatus, detail: str) -> None:
+        checks.append(Check(label=item.title, status=status, detail=detail))
+
+    for item in pending:
+        params = item.params
+        if item.kind is StepKind.INSTALL:
+            needs_admin = True  # un instalador escribe en Program Files y en HKLM
+            try:
+                path = WindowsStepExecutor._installer(env, str(params.get("file") or ""))  # noqa: SLF001
+            except ValueError as error:
+                flag(item, CheckStatus.FAIL, str(error))
+                continue
+            if not path.is_file():
+                flag(item, CheckStatus.FAIL, f"Falta {path.name} en la carpeta de instaladores")
+                continue
+            expected = str(params.get("sha256") or "").strip().lower()
+            if (
+                expected
+                and path.stat().st_size <= _HASH_UP_TO
+                and packages.sha256_of(path) != expected
+            ):
+                flag(
+                    item,
+                    CheckStatus.FAIL,
+                    "Su SHA-256 no es el del proceso: no es el archivo autorizado o está dañado",
+                )
+                continue
+            if packages.is_package(path):
+                if path.suffix.lower() == ".zip":
+                    try:
+                        found = review(packages._zip_entries(path))  # noqa: SLF001
+                    except packages.PackageError as error:
+                        flag(item, CheckStatus.FAIL, str(error))
+                        continue
+                    if not found.safe:
+                        name, reason = found.problems[0]
+                        flag(item, CheckStatus.FAIL, f"El paquete no se extrae: {name} {reason}")
+                        continue
+                    try:
+                        choose_entry(found, str(params.get("entry") or "") or None)
+                    except EntryChoiceError as error:
+                        flag(item, CheckStatus.FAIL, str(error))
+                        continue
+                    package_bytes += found.total_bytes
+                else:
+                    package_bytes += path.stat().st_size * 3
+                flag(item, CheckStatus.OK, f"{path.name}: paquete listo para revisar y extraer")
+                continue
+            if path.suffix.lower() == ".exe":
+                arch = _architecture(path)
+                fits = runs_on(arch, machine) if arch else None
+                if fits is False:
+                    flag(
+                        item,
+                        CheckStatus.FAIL,
+                        f"{path.name} es de {ARCH_LABELS.get(arch or '', arch)} y este equipo es "
+                        f"{ARCH_LABELS.get(machine, machine)}",
+                    )
+                    continue
+            flag(item, CheckStatus.OK, f"{path.name} está y corre en este equipo")
+        elif item.kind is StepKind.TOOL:
+            target = tools.get(str(params.get("tool") or ""))
+            if target is None:
+                flag(item, CheckStatus.FAIL, f"Herramienta desconocida: {params.get('tool')}")
+            elif target.definition.requires_admin:
+                needs_admin = True
+        elif item.kind is StepKind.COMMAND:
+            args = split_command_line(str(params.get("command") or ""))
+            if not args or not Path(args[0]).is_absolute():
+                flag(item, CheckStatus.FAIL, "El comando debe empezar con la ruta completa")
+            elif not Path(args[0]).is_file():
+                flag(item, CheckStatus.FAIL, f"No existe {args[0]}")
+        elif item.kind in MANUAL_KINDS:
+            flag(item, CheckStatus.INFO, "Lo hace usted: el proceso se detiene aquí")
+    if package_bytes:
+        root = env.data_root
+        try:
+            free = shutil.disk_usage(root if root.exists() else root.anchor).free
+        except OSError:
+            free = None
+        needed = int(package_bytes * 1.1) + 256 * 1024**2
+        if free is not None and free < needed:
+            checks.append(
+                Check(
+                    label="Espacio para extraer",
+                    status=CheckStatus.FAIL,
+                    detail=f"Hacen falta {needed // 1024**2} MB y quedan {free // 1024**2} MB",
+                )
+            )
+    if needs_admin and env.is_elevated is False:
+        checks.append(
+            Check(
+                label="Permiso de administrador",
+                status=CheckStatus.INFO,
+                detail="Windows pedirá permiso para esta ejecución; el resto de Honey Support "
+                "sigue sin elevar",
+            )
+        )
+    return checks, needs_admin
+
+
 def procedure_tools(
     service: ProcedureService, tools: Callable[[], Mapping[str, Tool]]
 ) -> list[SupportTool]:
     executor = WindowsStepExecutor(tools)
+
+    def review_run(params: Params, env: SupportEnvironment) -> tuple[str | None, list[Check], bool]:
+        run = service.run(params["run"]) if params.get("run") else None
+        procedure = (
+            service.procedure_of(run)
+            if run
+            else service.get(params["procedure"], int(params.get("version") or 0) or None)
+        )
+        pending = service.pending_steps(procedure, run)
+        checks, needs_admin = preflight(procedure, pending, env, tools())
+        blocked = [c for c in checks if c.status is CheckStatus.FAIL]
+        if blocked:
+            summary = (
+                f"{len(blocked)} de {len(pending)} pasos no pueden hacerse así: resuelva lo "
+                "marcado en rojo antes de empezar."
+            )
+        else:
+            summary = f"Se harán {len(pending)} pasos en orden; se detiene en cada paso manual."
+        return summary, checks, needs_admin
 
     def plan_steps(params: Params, _env: SupportEnvironment) -> list[PlanStep]:
         run = service.run(params["run"]) if params.get("run") else None
@@ -582,6 +736,7 @@ def procedure_tools(
             ),
             plan_steps,
             run_procedure,
+            review=review_run,
             warnings=lambda _p, _e: [
                 "Los instaladores se ejecutan con los argumentos del proceso: revíselos en el plan."
             ],

@@ -31,6 +31,7 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- Procesos: comprobaciones previas por paso y «Detener después de este paso».
 - **Restricciones de Windows Update**: cada directiva, qué hace y de dónde viene (GPO de dominio,
   local, MDM o desconocido), sin cambiar ninguna; el solucionador no propone caché ni DISM cuando
   la causa es administrativa.

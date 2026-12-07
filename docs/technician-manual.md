@@ -229,6 +229,11 @@ las anteriores se conservan.
   Adobe Reader), el proceso se detiene en ese paso aunque sea opcional y lo explica. No lo
   reintente hasta que el responsable de seguridad confirme que el paquete está autorizado: la
   excepción se gestiona en la consola del antivirus o de directivas, no en Honey Support.
+- Antes de empezar, la revisión comprueba cada paso pendiente sin cambiar nada: que el instalador
+  esté y tenga el SHA-256 del proceso, que sea de la arquitectura del equipo (un instalador de 64
+  bits no corre en Windows de 32), que un paquete se pueda extraer y diga qué instalador usar, el
+  espacio para extraerlo y que los comandos existan. Lo marcado en rojo bloquea el botón y dice en
+  qué paso. Si hay instaladores, Windows pide permiso de administrador solo para esa ejecución.
 - **Ejecutar** hace los pasos automáticos y se detiene en el primer paso manual o reinicio. Marque
   el paso como hecho en la tabla y pulse **Continuar el proceso**.
 - Un paso obligatorio que falla detiene el proceso; corrija la causa y use **Reintentar lo que
