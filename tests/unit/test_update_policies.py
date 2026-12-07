@@ -231,3 +231,55 @@ def test_policy_that_disables_windows_update_is_not_repaired(
     blocked = _finish(engine, "updates.policies").result  # type: ignore[attr-defined]
     assert blocked.checks[0].status is CheckStatus.FAIL
     assert "Bloqueo heredado" in (blocked.checks[0].detail or "")
+
+
+def test_domain_rows_offer_an_exception_request_written_locally(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Entrega 2: lo que administra el dominio se pide, no se cambia; la solicitud queda en
+    salidas con la GPO y su vínculo, y una nueva revisión nota que algo cambió."""
+    windows = SimulatedUpdates(
+        tmp_path / "Windows",
+        machine_policy={"SetDisableUXWUAccess": 1},
+        gpo="Equipos - Actualizaciones",
+    ).install(monkeypatch)
+    engine = _engine(tmp_path, windows)
+    report = _finish(engine, "updates.policies")
+    table = report.result.tables[0]  # type: ignore[attr-defined]
+    action = table.row_actions[0]
+    assert action.tool == "updates.policy_request" and action.when == "requestable"
+    row = table.rows[0]
+    assert row["requestable"] is True
+    run = engine.start(
+        engine.plan("updates.policy_request", {"policy": row["id"]}).id, confirmed=True
+    )
+    deadline = time.monotonic() + 20
+    while (run := engine.snapshot(run.id)).status is RunStatus.RUNNING:
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    assert run.result is not None and run.result.verified, run.error
+    text = Path(run.result.files[0].path).read_text(encoding="utf-8")
+    assert "Equipos - Actualizaciones" in text and "OU=Equipos,DC=ficticio" in text
+    assert "No se envió" in text
+    assert windows.calls == []  # nada se ejecutó ni cambió
+    before = updates._policies_state({}, engine.environment())  # noqa: SLF001
+    windows.machine_policy["DisableWindowsUpdateAccess"] = 1
+    assert updates._policies_state({}, engine.environment()) != before  # noqa: SLF001
+
+
+def test_local_policy_is_not_requested_as_an_exception(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    windows = SimulatedUpdates(
+        tmp_path / "Windows", machine_policy={"SetDisableUXWUAccess": 1}
+    ).install(monkeypatch)
+    engine = _engine(tmp_path, windows)
+    row = _finish(engine, "updates.policies").result.tables[0].rows[0]  # type: ignore[attr-defined]
+    assert row["requestable"] is False
+    plan = engine.plan("updates.policy_request", {"policy": row["id"]})
+    run = engine.start(plan.id, confirmed=True)
+    deadline = time.monotonic() + 20
+    while (run := engine.snapshot(run.id)).status is RunStatus.RUNNING:
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    assert run.status is RunStatus.FAILED and "dominio o MDM" in (run.error or "")

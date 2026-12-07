@@ -52,6 +52,7 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Directivas: causas (hora, Registry.pol, 1096, canal seguro), bloqueo sin controlador o puertos, respaldo y renombre de Registry.pol | `test_support_policies` | Dominio simulado; Registry.pol en una carpeta temporal |
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
+| Windows Update: pedir excepción solo para dominio o MDM, archivo con GPO y vínculo, nada ejecutado, huella que cambia con la directiva | `test_update_policies` | Windows simulado |
 | Editor de procesos: formulario sin JSON, agregar desde instaladores, reordenar, error por campo, revisión del borrador, mismo objeto en JSON, 390 px sin desborde | `test_support_ui::test_procedure_is_built_without_writing_json`, `test_support_api::test_procedure_draft_is_reviewed_without_saving` | Navegador real; servidor real |
 | Buscar instaladores: tecnología por marcas, MST, Office con su XML (sin entidades), carpeta ambigua, sin salir de `instaladores`, «ya instalado», códigos de éxito | `test_installer_discovery` | Disco real; programas instalados simulados |
 | Centro de actividad: contador, panel, ir al detalle y exportar diagnóstico | `test_support_ui::test_activity_center_follows_a_run_and_exports_its_diagnostic` | Navegador real, herramientas ficticias |

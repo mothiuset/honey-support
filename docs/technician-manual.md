@@ -172,6 +172,12 @@ ninguna: la tabla dice dónde se cambia (GPMC, gpedit.msc o la consola MDM). «W
 actualiza» las muestra en su revisión y, si la causa es solo administrativa, no propone renovar la
 caché ni reparar componentes.
 
+En las filas que vienen de una GPO de dominio o de MDM, **Pedir excepción** deja en `salidas` una
+solicitud (`.txt` y `.json`) con el equipo, la directiva, su valor, qué hace, la GPO y su vínculo,
+para entregarla a quien la administra; no se envía nada. Al volver a la herramienta se ve la última
+revisión; si una directiva o su origen cambió desde entonces, lo avisa y **Actualizar** la repite
+mostrando qué cambió.
+
 **Windows dañado.** Primero revisa en segundos el almacén de componentes; DISM corre solo si está
 dañado. Después SFC revisa los archivos del sistema; el avance se ve en vivo, porque puede tardar
 de 10 a 15 minutos. El resultado dice cuántos archivos reparó y cuáles no pudo; si quedó alguno,
