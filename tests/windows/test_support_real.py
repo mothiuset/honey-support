@@ -198,12 +198,13 @@ def test_procedure_with_automatic_and_manual_steps(support: Any, tmp_path: Path)
     assert run.status is RunStatus.SUCCEEDED, run.error
     rows = {r["id"]: r["state"] for r in run.result.tables[0].rows}  # type: ignore[union-attr]
     assert rows == {
-        "archivo": "Hecho",
-        "servicio": "Hecho",
-        "comando": "Hecho",
+        "archivo": "Hecho y comprobado",
+        "servicio": "Hecho y comprobado",
+        "comando": "Hecho y comprobado",
         "manual": "Espera al técnico",
     }
-    run_id = run.result.tables[1].rows[0]["run"]  # type: ignore[union-attr]
+    # Esperando al técnico no hay «Continuar»: la ejecución se lee de la tabla de pasos.
+    run_id = run.result.tables[0].rows[0]["run"]  # type: ignore[union-attr]
     marked = _run(engine, "procedure.mark", {"run": run_id, "step": "manual", "state": "ok"})
     assert marked.result is not None and marked.result.verified is True
 

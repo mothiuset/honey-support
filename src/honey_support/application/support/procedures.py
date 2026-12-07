@@ -40,6 +40,11 @@ class ProcedureNotFound(LookupError):
     pass
 
 
+class StepBlocked(RuntimeError):
+    """Un control de seguridad retuvo el paso (cuarentena, directiva, WDAC). Detiene el proceso
+    aunque el paso sea opcional y no se reintenta solo: lo resuelve quien administra ese control."""
+
+
 class InvalidProcedureAction(ValueError):
     """Lo pedido no corresponde al estado de la ejecución; el mensaje dice qué hacer."""
 
@@ -196,6 +201,10 @@ class ProcedureService:
                 run = run.model_copy(update={"cancelled": True})
                 self._store.save_run(run)
                 raise
+            except StepBlocked as error:
+                run = self._set(run, step.id, StepState.FAILED, str(error))
+                ctx.error(f"{step.title}: {error}")
+                break
             except (OSError, ValueError, RuntimeError) as error:
                 ok, detail = False, str(error)
             state = (

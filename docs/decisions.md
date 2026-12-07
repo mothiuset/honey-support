@@ -317,6 +317,22 @@ omitidos y terminada. «Ejecutando» y «Cancelando» son de la acción en curso
 - El índice de acciones (`indice.jsonl`) es una caché: no se lee como registro, sus líneas
   dañadas se descartan reescribiéndolo de una vez, y si falta se rehace desde los registros.
 
+## Paquetes `.zip` y `.7z` en los procesos (PF-001)
+
+- Sin dependencias nuevas: `zipfile` para ZIP y `tar.exe` de System32 (libarchive, en Windows 10
+  1803 y posteriores) para 7Z. Si ese `tar.exe` no abre el `.7z`, se dice y se sugiere un `.zip`.
+- Se inventaría antes de extraer y se rechaza el paquete entero ante una sola entrada peligrosa:
+  extraer «lo que se pueda» dejaría un instalador incompleto.
+- El instalador lo elige el proceso (`entry`) o es el único `.exe`/`.msi`; con varios no se
+  adivina. Los scripts del paquete se listan pero se ejecutan con un paso `command` y su intérprete.
+- La firma Authenticode es obligatoria por omisión en un paquete (`signature: optional` la vuelve
+  un dato). Una firma que no corresponde al contenido se rechaza siempre.
+- Un control de seguridad (cuarentena, directiva, WDAC) es `StepBlocked`: detiene el proceso aunque
+  el paso sea opcional. Honey Support no ofrece ninguna vía para sortearlo.
+- La preparación vive en `HoneySupport-datos\preparacion\<nombre>-<huella>`: reanudar no extrae de
+  nuevo; se borra al terminar bien y queda como evidencia si falla.
+- Todo instalador (paquete o suelto) corre desde su propia carpeta, no desde System32.
+
 ## Finales de línea fijos y Prettier dentro de `ui/`
 
 `.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon

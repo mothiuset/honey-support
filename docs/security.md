@@ -78,7 +78,13 @@ Límites que ninguna herramienta cruza:
   firmado por Microsoft; Honey Support no lo descarga ni lo incluye.
 - Carpetas del sistema (Windows, Program Files, la raíz del disco, el perfil completo) no se
   envían a la Papelera.
-- Los instaladores de un proceso solo se toman de `HoneySupport-datos\instaladores`.
+- Los instaladores de un proceso solo se toman de `HoneySupport-datos\instaladores`. Un paquete
+  `.zip` o `.7z` se inventaría antes de extraerlo; se rechaza entero si una entrada es absoluta,
+  sale con `..`, usa `:`, un nombre reservado o un vínculo, está cifrada o se expande de forma
+  anómala. Se extrae en `HoneySupport-datos\preparacion` sin salir de esa carpeta (ZIP miembro a
+  miembro, 7Z con `tar.exe` de System32), y solo se ejecuta el instalador elegido, con firma
+  Authenticode válida salvo que el proceso diga lo contrario. Una cuarentena del antivirus o un
+  bloqueo de directiva o WDAC detienen el proceso: no se reintenta ni se rodea.
 - SNMP hacia impresoras y las consultas al controlador de dominio solo van a la dirección que el
   técnico indica o al dominio del equipo.
 

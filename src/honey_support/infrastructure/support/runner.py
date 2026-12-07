@@ -49,6 +49,7 @@ class SystemCommandRunner:
         stdin: str | None = None,
         env: Mapping[str, str] | None = None,
         on_output: Callable[[str], None] | None = None,
+        cwd: Path | None = None,
     ) -> CommandOutput:
         environment = dict(os.environ)
         live = (lambda chunk: on_output(decode(chunk))) if on_output else None
@@ -60,7 +61,7 @@ class SystemCommandRunner:
                 stdin=(stdin or "").encode("utf-8"),
                 timeout_s=timeout_s,
                 cancel=cancel,
-                cwd=self._cwd,
+                cwd=cwd if cwd is not None and cwd.is_dir() else self._cwd,
                 env=environment,
                 on_output=live,
             )

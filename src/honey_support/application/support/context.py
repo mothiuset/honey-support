@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from honey_support.application.ports import CancelToken, CollectionCancelled
 from honey_support.domain.support import LogEntry, LogLevel, Progress
@@ -86,18 +87,20 @@ class RunContext:
         stdin: str | None = None,
         quiet: bool = False,
         on_output: Callable[[str], None] | None = None,
+        cwd: Path | None = None,
     ) -> CommandOutput:
-        """`on_output` recibe la salida en vivo (para mostrar el avance de comandos largos)."""
+        """`on_output` recibe la salida en vivo (para mostrar el avance de comandos largos).
+        `cwd`: carpeta de trabajo (la del instalador); por omisión, System32."""
         self.cancel.raise_if_cancelled()
         self._add(LogLevel.COMMAND, command_line(args))
         runner = self.env.runner
+        # Los parámetros opcionales solo se pasan si se usan: los ejecutores simulados no los piden.
+        extra: dict[str, Any] = {}
         if on_output:
-            output = runner.run(
-                args, timeout_s=timeout_s, cancel=self.cancel, stdin=stdin, on_output=on_output
-            )
-        else:
-            # Sin avance en vivo no se pasa el parámetro: los ejecutores simulados no lo necesitan.
-            output = runner.run(args, timeout_s=timeout_s, cancel=self.cancel, stdin=stdin)
+            extra["on_output"] = on_output
+        if cwd is not None:
+            extra["cwd"] = cwd
+        output = runner.run(args, timeout_s=timeout_s, cancel=self.cancel, stdin=stdin, **extra)
         if not quiet and output.text:
             text = output.text
             if len(text) > _MAX_OUTPUT_CHARS:
