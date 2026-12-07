@@ -22,7 +22,7 @@ if args.output_dir is None:
 folder = Path(args.output_dir)
 folder.mkdir(parents=True, exist_ok=True)
 app.configure_logging(folder / "HoneySupport-datos")
-instance = SingleInstance("HoneySupport-revision-ui")
+instance = SingleInstance("HoneySupport-revision-ui", legacy=())
 if not instance.acquire():
     raise SystemExit("Ya hay una instancia de prueba abierta")
 application = app.Application(args, instance)
