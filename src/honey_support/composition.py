@@ -59,6 +59,7 @@ from honey_support.infrastructure.support.tools import (
     system,
     updates,
 )
+from honey_support.infrastructure.support.tools.housekeeping import cleanup_tools
 from honey_support.infrastructure.support.tools.procedures import procedure_tools
 from honey_support.infrastructure.windows.browser import AppWindow
 from honey_support.infrastructure.windows.devnodes import WinDeviceTree
@@ -178,6 +179,7 @@ def support_tools(procedures: ProcedureService) -> list[Tool]:
         *credentials.TOOLS,
     ]
     tools.extend(procedure_tools(procedures, lambda: catalog))
+    tools.extend(cleanup_tools(procedures))
     catalog.update({tool.definition.id: tool for tool in tools})
     return tools
 

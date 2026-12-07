@@ -357,6 +357,14 @@ prohíbe escribir directivas.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
 
+## Limpiar el historial (PF-011)
+
+Solo lo propio y regenerable: registros de acciones terminadas, preparación de paquetes sin un
+proceso pendiente que la use (por el nombre del paquete) y salidas por subcarpeta de ejecución.
+Respaldos, inventarios, procesos y registros de Windows quedan fuera por diseño, no por filtro. El
+índice del historial se rehace de una vez; el diario usa un candado por carpeta, compartido entre
+el motor y la limpieza. La limpieza queda en el historial como cualquier acción.
+
 ## Finales de línea fijos y Prettier dentro de `ui/`
 
 `.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon

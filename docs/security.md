@@ -80,6 +80,8 @@ Límites que ninguna herramienta cruza:
   firmado por Microsoft; Honey Support no lo descarga ni lo incluye.
 - Carpetas del sistema (Windows, Program Files, la raíz del disco, el perfil completo) no se
   envían a la Papelera.
+- «Limpiar el historial» solo borra dentro de `acciones`, `preparacion` y `salidas` de la carpeta
+  de datos; respeta lo que está en curso y la preparación que un proceso pendiente usará.
 - Los instaladores de un proceso solo se toman de `HoneySupport-datos\instaladores`. Un paquete
   `.zip` o `.7z` se inventaría antes de extraerlo; se rechaza entero si una entrada es absoluta,
   sale con `..`, usa `:`, un nombre reservado o un vínculo, está cifrada o se expande de forma

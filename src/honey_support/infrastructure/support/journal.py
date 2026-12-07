@@ -33,10 +33,23 @@ _INDEX = "indice.jsonl"
 _MAX_BYTES = 64 * 1024 * 1024  # sin comprimir; por encima se guarda el registro sin los datos
 
 
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for(folder: Path) -> threading.Lock:
+    """Un candado por carpeta: el motor y la limpieza usan instancias distintas del diario."""
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(str(folder).casefold(), threading.Lock())
+
+
 class FileRunJournal:
     def __init__(self, data_root: Callable[[], Path]) -> None:
         self._data_root = data_root
-        self._lock = threading.Lock()
+
+    @property
+    def _lock(self) -> threading.Lock:
+        return _lock_for(self._folder())
 
     def _folder(self) -> Path:
         return self._data_root() / _FOLDER
@@ -115,6 +128,33 @@ class FileRunJournal:
         for run in self._from_files(tool, skip=known, compressed=False):
             runs.setdefault(run.id, run)
         return list(runs.values())
+
+    def records(self) -> list[tuple[Path, Run]]:
+        """Cada registro guardado con su versión liviana (para elegir qué limpiar)."""
+        try:
+            files = [p for p in self._folder().iterdir() if _is_record(p.name)]
+        except OSError:
+            return []
+        found = []
+        for path in files:
+            run = _read(path)
+            if run is not None:
+                found.append((path, run.model_copy(update={"result": _summary_only(run)})))
+        return found
+
+    def forget(self, run_ids: set[str]) -> int:
+        """Borra esos registros y los quita del índice de una vez. Devuelve cuántos archivos."""
+        removed = 0
+        for path, run in self.records():
+            if run.id in run_ids:
+                try:
+                    path.unlink()
+                    removed += 1
+                except OSError as error:
+                    log.info("No se pudo borrar %s: %s", path.name, error)
+        kept = [r for r in self._from_index(None) if r.id not in run_ids]
+        self._rebuild_index(kept)
+        return removed
 
     def _rebuild_index(self, runs: list[Run]) -> None:
         """Reescribe el índice de una vez (archivo temporal y reemplazo): nunca queda a medias."""
