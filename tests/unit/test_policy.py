@@ -81,8 +81,9 @@ def test_forbidden_mechanisms_are_absent(forbidden: str) -> None:
     if forbidden.startswith("Set-GPRegistryValue"):
         # Registry.pol dañado: solo el solucionador de directivas lo respalda y renombra.
         # wupolicy.py lo lee para decir de qué GPO viene una restricción; nunca escribe
-        # (test_policy_reader_never_writes).
-        allowed = {"policies.py", "wupolicy.py"}
+        # (test_policy_reader_never_writes). wupolicy_write.py es la excepción aprobada:
+        # solo la directiva local de Windows Update (test_local_policy_writer_is_bounded).
+        allowed = {"policies.py", "wupolicy.py", "wupolicy_write.py"}
     offenders = [p.name for p in SOURCES if pattern.search(code_of(p)) and p.name not in allowed]
     assert offenders == []
 
@@ -274,3 +275,46 @@ def test_policy_reader_never_writes() -> None:
     )
     assert writes.findall(code) == []
     assert "KEY_WRITE" not in code and "KEY_ALL_ACCESS" not in code
+
+
+def test_local_policy_writer_is_bounded() -> None:
+    """Excepción aprobada (AGENTS.md): solo wupolicy_write.py escribe directivas, solo bajo las
+    claves de Windows Update del catálogo, y cada escritura pasa por su barrera."""
+    from honey_support.domain.update_policies import AU_KEY, MACHINE_KEY, WRITABLE_KEYS
+
+    assert set(WRITABLE_KEYS) == {MACHINE_KEY, AU_KEY}
+    writes = re.compile(
+        r"winreg\.(SetValue|SetValueEx|CreateKey|CreateKeyEx|DeleteKey|DeleteValue)\("
+    )
+    writer = next(p for p in SOURCES if p.name == "wupolicy_write.py")
+    code = code_of(writer)
+    adapter = code.split("class WindowsRegistry", 1)[1]
+    # Cada función del Registro que escribe empieza por la barrera de claves.
+    for name in ("def set_dword(", "def delete("):
+        body = adapter.split(name, 1)[1].split("\n    def ", 1)[0]
+        assert "_guard(key)" in body.split("\n")[1], name
+    assert "_guard(key)" in code.split("def _apply(", 1)[1].split("\ndef ", 1)[0]
+    # Ningún otro módulo de soporte escribe bajo Software\Policies. El editor del Registro las
+    # menciona para rechazarlas (test_support_never_writes_group_policy_keys).
+    others = [
+        p.name
+        for p in SOURCES
+        if p.name not in ("wupolicy_write.py", "registry.py")
+        and writes.search(code_of(p))
+        and re.search(r"Software\\+Policies", code_of(p), re.IGNORECASE)
+    ]
+    assert others == []
+    # El escritor nunca toca la directiva de usuario ni otras claves de directivas.
+    assert "USER_KEY" not in code and "HKEY_CURRENT_USER" not in code
+
+
+def test_local_policy_writer_refuses_any_other_key() -> None:
+    from honey_support.infrastructure.support.wupolicy_write import PolicyEditRefused, _guard
+
+    for key in (
+        r"Software\Policies\Microsoft\Windows Defender",
+        r"Software\Policies\Microsoft\Windows\WindowsUpdate\Otra",
+        r"Software\Microsoft\Windows\CurrentVersion\Policies\WindowsUpdate",
+    ):
+        with pytest.raises(PolicyEditRefused):
+            _guard(key)

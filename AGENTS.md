@@ -10,6 +10,13 @@ Aplicación portable de inventario y soporte para equipos Windows. Antes de camb
   claves de directivas (GPO) o el contenido de `Registry.pol` (solo `tools/policies.py` lo respalda
   y renombra si su cabecera es inválida o Windows registró el evento 1096), tocar el antivirus, AppLocker o WDAC, borrar registros del sistema,
   abrir el servidor a la red, ni añadir telemetría o llamadas salientes.
+- Excepción aprobada (Windows Update, entrega 3): solo `infrastructure/support/wupolicy_write.py`
+  escribe la directiva LOCAL de equipo de Windows Update (`Registry.pol` local, su `gpt.ini` y
+  `HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate`), solo valores del catálogo de
+  `domain/update_policies.py`, solo si ninguna GPO de dominio ni MDM la gobierna y el origen se
+  leyó completo, con respaldo, registro del cambio y reversión exacta. Nunca dominio ni MDM ni otra
+  clave de directivas; `test_policy.py` lo exige. Sus pruebas son simuladas: no se prueba
+  escribiendo en el equipo de desarrollo.
 - Cada vía de una acción tiene alternativa (`first_that_works`) y la acción se verifica después.
 - Dependencias de ejecución: licencia permisiva y sin telemetría (`tools/licenses.py`).
 - Inventarios, logs y capturas reales nunca entran al repositorio; los fixtures son ficticios.

@@ -52,6 +52,7 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Directivas: causas (hora, Registry.pol, 1096, canal seguro), bloqueo sin controlador o puertos, respaldo y renombre de Registry.pol | `test_support_policies` | Dominio simulado; Registry.pol en una carpeta temporal |
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
+| Directiva local de Windows Update: quitar y revertir exacto, resto del archivo intacto, versión de gpt.ini, respaldos, dominio/MDM/desconocido/ilegible rechazados, dominio que no restringe, cambio concurrente, revertir sin pisar, valores que no se fijan, idempotente, fallo con registro previo, fila solo local; barrera de claves | `test_local_policy_write`, `test_policy` | Solo simulado: carpeta temporal y Registro falso |
 | Windows Update: pedir excepción solo para dominio o MDM, archivo con GPO y vínculo, nada ejecutado, huella que cambia con la directiva | `test_update_policies` | Windows simulado |
 | Editor de procesos: formulario sin JSON, agregar desde instaladores, reordenar, error por campo, revisión del borrador, mismo objeto en JSON, 390 px sin desborde | `test_support_ui::test_procedure_is_built_without_writing_json`, `test_support_api::test_procedure_draft_is_reviewed_without_saving` | Navegador real; servidor real |
 | Buscar instaladores: tecnología por marcas, MST, Office con su XML (sin entidades), carpeta ambigua, sin salir de `instaladores`, «ya instalado», códigos de éxito | `test_installer_discovery` | Disco real; programas instalados simulados |
@@ -130,6 +131,9 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] Impresora de red real: SNMP, página de prueba, agregar por IP y vaciar cola
 - [ ] Certificados reales de token (Andes, Certicámara, GSE): listar, exportar e instalar raíz
 - [ ] Procesos de instalación con instaladores reales en `HoneySupport-datos\instaladores`
+- [ ] Quitar y revertir una directiva local de Windows Update en un equipo de laboratorio (solo
+      simulado: en el equipo de desarrollo nunca se escribe la directiva; su
+      ExcludeWUDriversInQualityUpdate local debe seguir igual)
 - [ ] «Restricciones de Windows Update» en un equipo de dominio con una GPO real que las aplique,
       con usuario estándar y con elevación de otra cuenta (en este equipo, sin dominio, solo se
       leyó una directiva local)

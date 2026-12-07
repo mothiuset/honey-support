@@ -43,11 +43,24 @@ from honey_support.domain.update_policies import (
     Area,
     Origin,
     Restriction,
+    editable,
 )
 from honey_support.infrastructure.windows.netdiag import tcp_port_open
 
-from .. import wupolicy
-from ..base import Params, SupportTool, col, fact, link, step, table, text, tool
+from .. import wupolicy, wupolicy_write
+from ..base import (
+    Params,
+    SupportTool,
+    choice,
+    col,
+    fact,
+    link,
+    number,
+    step,
+    table,
+    text,
+    tool,
+)
 from ..runner import tool_path
 from ..winops import powershell
 
@@ -485,6 +498,11 @@ def _policies(_params: Params, ctx: ToolContext) -> ToolResult:
             "manage": ORIGIN_GUIDANCE[r.origin],
             # Lo que no se cambia aquí se pide a quien lo administra (entrega 2).
             "requestable": r.origin in (Origin.DOMAIN, Origin.MDM),
+            # Lo que viene solo de la directiva local del equipo se puede quitar aquí (entrega 3).
+            "name": r.name,
+            "local_editable": r.origin is Origin.LOCAL
+            and r.scope == "Equipo"
+            and editable(r.key, r.name) is not None,
         }
         for r in found
     ]
@@ -552,7 +570,14 @@ def _policies(_params: Params, ctx: ToolContext) -> ToolResult:
                         label="Pedir excepción",
                         params={"policy": "{id}"},
                         when="requestable",
-                    )
+                    ),
+                    ActionLink(
+                        tool="updates.policy_set",
+                        label="Quitar de la directiva local",
+                        params={"policy": "{name}", "state": "not_configured"},
+                        tone=Tone.WARN,
+                        when="local_editable",
+                    ),
                 ],
             )
         ],
@@ -838,6 +863,204 @@ def _policy_request(params: Params, ctx: ToolContext) -> ToolResult:
     )
 
 
+def _wanted(params: Params) -> int | None:
+    if params.get("state") == "value":
+        return int(params.get("value") or 0)
+    return None
+
+
+def _set_review(params: Params, env: SupportEnvironment) -> tuple[str | None, list[Check], bool]:
+    target = wupolicy_write.local_policy()
+    try:
+        proposal = wupolicy_write.propose(target, env, str(params["policy"]), _wanted(params))
+    except wupolicy_write.PolicyEditRefused as error:
+        return (
+            "No se cambia aquí.",
+            [Check(label="Directiva local", status=CheckStatus.FAIL, detail=str(error))],
+            True,
+        )
+    before = "no configurada" if proposal.before is None else "configurada en la directiva local"
+    after = "no configurada" if proposal.value is None else f"valor {proposal.value}"
+    return (
+        f"«{proposal.label}» pasa de {before} a {after}, solo en la directiva local de este "
+        "equipo. Se respalda antes y se puede revertir.",
+        [
+            Check(
+                label="Origen",
+                status=CheckStatus.OK,
+                detail="Solo la directiva local; ninguna GPO de dominio ni MDM la gobierna",
+            )
+        ],
+        True,
+    )
+
+
+def _policy_set(params: Params, ctx: ToolContext) -> ToolResult:
+    target = wupolicy_write.local_policy()
+    proposal = wupolicy_write.propose(target, ctx.env, str(params["policy"]), _wanted(params))
+    record = wupolicy_write.apply_change(target, ctx, proposal)
+    ctx.info(f"Directiva local cambiada; registro del cambio {record['id']}")
+    refreshed = wupolicy_write.refresh(ctx)
+    return _policy_result(
+        target, ctx, proposal.key, proposal.name, proposal.value, refreshed, record
+    )
+
+
+def _policy_result(
+    target: wupolicy_write.LocalPolicy,
+    ctx: ToolContext,
+    key: str,
+    name: str,
+    expected: int | None,
+    refreshed: bool,
+    record: dict[str, object] | None,
+) -> ToolResult:
+    effective = target.registry.get(key, name)
+    value = None if effective is None else effective[1]
+    matches = value == expected
+    governed = [
+        r
+        for r in (target.reading or (lambda e: read_policies(e)))(ctx.env).restrictions
+        if r.name == name and r.origin in (Origin.DOMAIN, Origin.MDM)
+    ]
+    checks = [
+        Check(
+            label="Valor efectivo",
+            status=CheckStatus.OK if matches else CheckStatus.FAIL,
+            detail=("No configurada" if value is None else f"Valor {value}")
+            + (
+                ""
+                if matches
+                else f"; se esperaba {expected if expected is not None else 'ninguno'}"
+            ),
+        ),
+        Check(
+            label="Directiva aplicada de nuevo",
+            status=CheckStatus.OK if refreshed else CheckStatus.WARN,
+            detail="gpupdate terminó bien"
+            if refreshed
+            else "gpupdate no terminó bien: el cambio se aplica en el próximo ciclo o al reiniciar",
+        ),
+    ]
+    if governed:
+        checks.append(
+            Check(
+                label="Dominio o MDM",
+                status=CheckStatus.WARN,
+                detail=f"Ahora la aplica {_origin_text(governed[0])}: no se reintenta",
+            )
+        )
+    if record is not None:
+        checks.append(
+            Check(
+                label="Se puede revertir",
+                status=CheckStatus.INFO,
+                detail="El estado anterior quedó registrado y respaldado",
+                fix=ActionLink(
+                    tool="updates.policy_revert",
+                    label="Revertir este cambio",
+                    params={"change": str(record["id"])},
+                    tone=Tone.WARN,
+                ),
+            )
+        )
+    return ToolResult(
+        summary=[
+            fact("Directiva", name),
+            fact("Ahora", "No configurada" if value is None else str(value)),
+        ],
+        checks=checks,
+        verified=matches and not governed,
+    )
+
+
+def _revert_review(params: Params, env: SupportEnvironment) -> tuple[str | None, list[Check], bool]:
+    try:
+        record = wupolicy_write.change_record(env, str(params["change"]))
+    except ValueError as error:
+        return None, [Check(label="Cambio", status=CheckStatus.FAIL, detail=str(error))], True
+    return (
+        f"«{record['label']}» vuelve a como estaba antes del cambio del {record['at']}, si nadie "
+        "la cambió después.",
+        [],
+        True,
+    )
+
+
+def _policy_revert(params: Params, ctx: ToolContext) -> ToolResult:
+    target = wupolicy_write.local_policy()
+    record = wupolicy_write.change_record(ctx.env, str(params["change"]))
+    wupolicy_write.revert_change(target, ctx, record)
+    refreshed = wupolicy_write.refresh(ctx)
+    before = record["before"]
+    registry = before["registry"]
+    expected = None if registry is None else int(registry[1])
+    return _policy_result(
+        target, ctx, str(record["key"]), str(record["name"]), expected, refreshed, None
+    )
+
+
+policy_set_tool = SupportTool(
+    tool(
+        "updates.policy_set",
+        "Sistema",
+        "Cambiar una directiva local de Windows Update",
+        "Quita (o fija) una directiva de Windows Update que viene solo de la directiva local de "
+        "este equipo. Nunca toca GPO de dominio ni MDM. Respalda antes y se puede revertir.",
+        Risk.CHANGE,
+        admin=True,
+        hidden=True,
+        params=[
+            text("policy", "Directiva", required=True, pattern=r"[A-Za-z0-9]{1,80}"),
+            choice(
+                "state",
+                "Estado",
+                [("not_configured", "No configurada"), ("value", "Fijar un valor")],
+            ),
+            number("value", "Valor", default=0),
+        ],
+    ),
+    lambda p, _e: [
+        step(
+            "Respaldar el archivo de la directiva local, gpt.ini y el valor efectivo",
+            r"copy %SystemRoot%\System32\GroupPolicy\Machine respaldos",
+        ),
+        step(
+            f"Quitar {p['policy']} de la directiva local"
+            if p.get("state", "not_configured") == "not_configured"
+            else f"Fijar {p['policy']} = {p.get('value', 0)} en la directiva local",
+            r"Directiva local y HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate: "
+            + str(p["policy"]),
+        ),
+        step("Aplicar la directiva de equipo", "gpupdate /target:computer /force"),
+        step("Comprobar el valor efectivo y su origen"),
+    ],
+    _policy_set,
+    review=_set_review,
+    backup="La directiva local, gpt.ini y el valor anterior se guardan en respaldos; se puede revertir.",
+)
+
+policy_revert_tool = SupportTool(
+    tool(
+        "updates.policy_revert",
+        "Sistema",
+        "Revertir un cambio de directiva local de Windows Update",
+        "Devuelve la directiva a como estaba antes de un cambio hecho con Honey Support, solo si "
+        "nadie la cambió después.",
+        Risk.CHANGE,
+        admin=True,
+        hidden=True,
+        params=[text("change", "Cambio", required=True, pattern=r"[a-f0-9]{16}")],
+    ),
+    lambda _p, _e: [
+        step("Comprobar que la directiva sigue como la dejó el cambio"),
+        step("Restaurar la entrada y el valor anteriores", "gpupdate /target:computer /force"),
+        step("Comprobar el valor efectivo"),
+    ],
+    _policy_revert,
+    review=_revert_review,
+)
+
 policy_request_tool = SupportTool(
     tool(
         "updates.policy_request",
@@ -881,4 +1104,4 @@ policies_tool = SupportTool(
     state=_policies_state,
 )
 
-TOOLS = [updates, policies_tool, policy_request_tool]
+TOOLS = [updates, policies_tool, policy_request_tool, policy_set_tool, policy_revert_tool]
