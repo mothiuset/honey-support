@@ -32,6 +32,8 @@ from honey_support.infrastructure.support.procedure_store import FileProcedureSt
 from honey_support.infrastructure.support.tools import (
     connectivity,
     devices,
+    explorer,
+    onedrive,
     policies,
     printing,
     repair,
@@ -195,6 +197,8 @@ ALL_TOOLS = [
     *updates.TOOLS,
     *repair.TOOLS,
     *devices.TOOLS,
+    *explorer.TOOLS,
+    *onedrive.TOOLS,
 ]
 
 

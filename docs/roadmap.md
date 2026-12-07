@@ -31,6 +31,12 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- **El Explorador está lento o se bloquea** y **OneDrive no sincroniza**, con diagnóstico
+  compartido: ventanas que no responden y sus cadenas de espera, extensiones del Shell culpadas
+  por los eventos (bloqueo reversible), índice de Windows Search medido contra el recorrido,
+  Restart Manager, grabación con WPR y Process Monitor; OneDrive sin descargar nada, directivas
+  con unidades, cliente siempre como el usuario y prueba de subida real.
+
 - **Honey Support** (antes Honey Check): ejecutable, paquete, interfaz, descarga y logo con el
   nombre nuevo; usa la `HoneyCheck-datos` existente donde está y convive con un `HoneyCheck.exe`
   abierto. Clon independiente: LF fijo y Prettier dentro de `ui/`.

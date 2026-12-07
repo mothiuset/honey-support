@@ -267,6 +267,38 @@ disco ni lo que otro ejecutable tiene que poder leer:
 - El logo conserva las celdas, los colores, los degradados y la tipografía: el nombre se regeneró
   con los mismos contornos de Fredoka SemiBold a 60 px; «Honey» quedó byte a byte igual.
 
+## Explorador y OneDrive: medir antes de reparar
+
+Los dos solucionadores comparten los lectores (`infrastructure/support/shelldiag.py`): eventos de
+fallos y cuelgues, extensiones del Shell (`windows/shellext.py`), estado del Shell
+(`windows/shellprobe.py`) y recorrido sin descargar (`windows/cloudfiles.py`). Las reglas viven en
+`domain/shell.py`, puras y probadas sin Windows. No se envuelven SFC, DISM ni el reinicio de
+servicios como «reparación del Explorador»: cada arreglo tiene su evidencia.
+
+- **Cuelgues:** `SendMessageTimeout(WM_NULL, SMTO_ABORTIFHUNG)` por ventana (una espera por hilo,
+  no por ventana) y Wait Chain Traversal para nombrar qué espera cada hilo y qué proceso lo
+  retiene. Los nombres de objetos de espera (pueden ser rutas de documentos) no se guardan.
+- **Extensiones:** una de terceros se bloquea solo si el registro de Aplicación la culpa de dos o
+  más fallos del Explorador en 14 días. Se usa la lista `Blocked` del usuario (la de HKLM afecta a
+  todos; la de directivas no se toca). Un fallo aislado no es evidencia.
+- **Búsqueda:** consulta directa a `SYSTEMINDEX` en un PowerShell aparte (si el índice se cuelga, se
+  termina ese proceso), por prefijo y por subcadena, frente al recorrido de la carpeta. El término
+  se valida y se escapa antes de armar el SQL. Si nadie puede afirmar que la carpeta está fuera del
+  índice (sin regla que la abarque y sin respuesta del índice), no se afirma.
+- **Reinicio del Explorador:** Restart Manager (vuelve con sus ventanas); si no atiende, se termina
+  y Winlogon lo reabre con el usuario. Desde un proceso elevado nunca se abre un Explorador: quedaría
+  como administrador. Lo que el Explorador reescribe al salir (vistas de carpetas) se borra con él
+  cerrado.
+- **OneDrive:** el cliente y `/reset` se lanzan aparte (`windows/launcher.py`): por `ctx.command`
+  quedarían dentro del Job de Honey Support y morirían con él. El recorrido usa
+  `RtlSetThreadPlaceholderCompatibilityMode` en su propio hilo para ver los marcadores sin
+  hidratarlos.
+- **En la revisión, nada en rojo:** lo que el solucionador corrige se muestra como aviso (en rojo,
+  la revisión bloquea el botón). En el resultado, lo corregido queda como «… al empezar» y la
+  verificación dice cómo terminó.
+- **WPR y Process Monitor:** WPR viene con Windows; Process Monitor no se redistribuye (licencia de
+  Sysinternals), así que solo se usa si el técnico lo copia y está firmado por Microsoft.
+
 ## Finales de línea fijos y Prettier dentro de `ui/`
 
 `.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon

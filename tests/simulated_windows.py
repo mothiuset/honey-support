@@ -723,3 +723,394 @@ class SimulatedDrivers:
             )
             return CommandOutput(0, "", "")
         return CommandOutput(0, "", "")
+
+
+# --- Explorador, Windows Search y OneDrive --------------------------------------------------------
+
+
+def _event_xml(kind: str, app: str, module: str | None) -> str:
+    """Un evento 1000 o 1002 como lo devuelve `wevtutil qe /f:xml` (con espacio de nombres)."""
+    event_id, provider = (
+        (1000, "Application Error") if kind == "crash" else (1002, "Application Hang")
+    )
+    data = (
+        f"<Data>{app}</Data><Data>10.0</Data><Data>0</Data><Data>{Path(module).name}</Data>"
+        + "<Data/>" * 7
+        + f"<Data>{module}</Data>"
+        if module
+        else f"<Data>{app}</Data><Data>10.0</Data>"
+    )
+    return (
+        "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>"
+        f"<Provider Name='{provider}'/><EventID>{event_id}</EventID>"
+        "<TimeCreated SystemTime='2026-12-01T10:00:00.000Z'/></System>"
+        f"<EventData>{data}</EventData></Event>"
+    )
+
+
+@dataclass
+class SimulatedShell:
+    """El Explorador de la sesión con la falla del escenario.
+
+    - `hung`: sus ventanas no responden; `blocker` es el proceso que lo retiene. Reiniciarlo lo
+      arregla salvo que `hang_survives_restart` (la causa sigue: la extensión cargada).
+    - `crashes`: fallos del Explorador por módulo; las extensiones se registran en `extensions`.
+    - Windows Search: `search_start` (2 automático, 4 deshabilitado), `search_running`, `index`
+      («ok», «slow», «timeout», «broken») y la carpeta `indexed` o no.
+    - `restart_manager`: si el Restart Manager reinicia el Explorador; si no, se termina y
+      Winlogon lo reabre (salvo `winlogon_restarts=False`).
+    """
+
+    hung: bool = False
+    blocker: tuple[int, str] | None = None
+    hang_survives_restart: bool = False
+    crashes: dict[str, int] = field(default_factory=dict)
+    hangs: int = 0
+    extensions: list[Any] = field(default_factory=list)
+    loaded: list[str] = field(default_factory=list)
+    overlays: list[str] = field(default_factory=list)
+    blocked: set[str] = field(default_factory=set)
+    search_installed: bool = True
+    search_start: int = 2
+    search_running: bool = True
+    search_policies: tuple[str, ...] = ()
+    setup_completed: bool = True
+    index: str = "ok"
+    index_rows: int = 5
+    indexed: bool = True
+    walk_matches: int = 5
+    walk_seconds: float = 1.0
+    views: int = 100
+    drives: list[Any] = field(default_factory=list)
+    restart_manager: bool = True
+    winlogon_restarts: bool = True
+    running: bool = True
+    pid: int = 4100
+    calls: list[str] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)
+    native_writes: int = 0  # intentos de escribir el Registro real (se niegan)
+
+    def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedShell:
+        from honey_support.domain.shell import WaitChain, WaitNode, WalkTiming
+        from honey_support.infrastructure.support import shelldiag
+        from honey_support.infrastructure.support.tools import explorer
+        from honey_support.infrastructure.windows import launcher, shellext
+
+        def health() -> shelldiag.ShellHealth:
+            if not self.running:
+                return shelldiag.ShellHealth(False, None)
+            state = shelldiag.ShellHealth(
+                True, self.pid, windows=6, unresponsive=6 if self.hung else 0, slowest_ms=12.0
+            )
+            if self.hung:
+                owner = self.blocker[0] if self.blocker else self.pid
+                state.chains = [
+                    WaitChain(
+                        self.pid,
+                        11,
+                        (
+                            WaitNode(8, 3, self.pid, 11, 9000),
+                            WaitNode(4, 3),
+                            WaitNode(8, 3, owner, 99),
+                        ),
+                    )
+                ]
+                state.names = {self.blocker[0]: self.blocker[1]} if self.blocker else {}
+                state.blocker = self.blocker[0] if self.blocker else None
+            return state
+
+        def inventory(_session: object) -> shellext.Inventory:
+            from dataclasses import replace
+
+            items = [replace(e, blocked=e.clsid in self.blocked) for e in self.extensions]
+            return shellext.Inventory(
+                items,
+                sorted(self.overlays, key=str.casefold),
+                dict.fromkeys(self.blocked, "usuario"),
+            )
+
+        def search_config() -> shelldiag.SearchConfig:
+            return shelldiag.SearchConfig(
+                installed=self.search_installed,
+                start=self.search_start if self.search_installed else None,
+                delayed=False,
+                running=self.search_running,
+                setup_completed=self.setup_completed,
+                catalog_bytes=150 * 1024**2,
+                policies=self.search_policies,
+                rules=(),
+            )
+
+        def write_blocked(ctx: object, clsid: str, name: str) -> tuple[bool, None]:
+            self.steps.append(f"block {clsid}")
+            self.blocked.add(clsid)
+            if any(e.clsid == clsid and e.dll in self.loaded for e in self.extensions):
+                self.hang_survives_restart = False
+            return True, None
+
+        def remove_blocked(ctx: object, clsid: str) -> tuple[bool, None]:
+            self.steps.append(f"unblock {clsid}")
+            self.blocked.discard(clsid)
+            return True, None
+
+        def reset_views(ctx: object) -> tuple[list[Any], bool]:
+            self.steps.append("reset views" + ("" if self.running else " (closed)"))
+            self.views = 0
+            return [], True
+
+        def clear_thumbnails(ctx: object) -> tuple[int, int]:
+            self.steps.append("thumbnails" + ("" if self.running else " (closed)"))
+            return 1024, 0
+
+        def new_shell() -> None:
+            self.running = True
+            self.pid += 1
+            self.hung = self.hung and self.hang_survives_restart
+
+        def restart_manager(pids: Sequence[int], between: Any = None) -> bool:
+            self.steps.append("restart manager")
+            if not self.restart_manager:
+                return False
+            self.running = False
+            if between is not None:
+                between()
+            new_shell()
+            return True
+
+        def terminate(pid: int, exit_code: int = 1) -> bool:
+            self.steps.append(f"terminate {pid}")
+            self.running = False
+            if self.winlogon_restarts:
+                new_shell()
+            return True
+
+        def launch(program: str, arguments: Sequence[str] = ()) -> int | None:
+            self.steps.append(f"launch {Path(program).name} {' '.join(arguments)}".strip())
+            if Path(program).name.lower() == "explorer.exe" and not arguments:
+                new_shell()
+            return 1
+
+        def wait_until(condition: Any, timeout_s: float, interval_s: float = 0.5) -> bool:
+            return bool(condition())
+
+        from honey_support.infrastructure.support import winops
+
+        def no_wmi(*_a: object, **_k: object) -> list[dict[str, object]]:
+            raise OSError("WMI simulado: se usa sc query")
+
+        # Nada escribe en el Registro de este equipo: la API nativa se niega como a un usuario sin
+        # permisos y el código pasa a su vía con reg.exe, que responde la simulación.
+        import winreg
+
+        def refuse(*_a: object, **_k: object) -> None:
+            self.native_writes += 1
+            raise PermissionError("Registro real bloqueado en la simulación")
+
+        for writer in ("SetValueEx", "CreateKeyEx", "CreateKey", "DeleteValue", "DeleteKey"):
+            monkeypatch.setattr(winreg, writer, refuse)
+        # El estado del servicio sale de `sc query` simulado, nunca del WMI de este equipo.
+        monkeypatch.setattr(winops, "wmi_rows", no_wmi)
+        monkeypatch.setattr(winops, "_wmi_service", lambda *_a, **_k: False)
+        monkeypatch.setattr(explorer, "health", health)
+        monkeypatch.setattr(explorer, "extension_inventory", inventory)
+        monkeypatch.setattr(explorer, "loaded_modules", lambda _pid: list(self.loaded))
+        monkeypatch.setattr(explorer, "search_config", search_config)
+        monkeypatch.setattr(explorer, "network_drives", lambda _s: list(self.drives))
+        monkeypatch.setattr(explorer, "view_count", lambda _s: self.views)
+        monkeypatch.setattr(
+            explorer,
+            "walk",
+            lambda folder, term, budget_s=15.0: WalkTiming(
+                50_000, self.walk_matches, self.walk_seconds, True
+            ),
+        )
+        monkeypatch.setattr(explorer, "_write_blocked", write_blocked)
+        monkeypatch.setattr(explorer, "_remove_blocked", remove_blocked)
+        monkeypatch.setattr(explorer, "_reset_views", reset_views)
+        monkeypatch.setattr(explorer, "_clear_thumbnails", clear_thumbnails)
+        monkeypatch.setattr(explorer, "_shell_pids", lambda: [self.pid] if self.running else [])
+        monkeypatch.setattr(explorer, "_INDEX_POLL_S", 0.0)
+        monkeypatch.setattr(explorer, "_SAMPLE_S", 0.01)
+        monkeypatch.setattr(launcher, "restart_with_restart_manager", restart_manager)
+        monkeypatch.setattr(launcher, "terminate", terminate)
+        monkeypatch.setattr(launcher, "launch_detached", launch)
+        monkeypatch.setattr(launcher, "wait_until", wait_until)
+        return self
+
+    def _index_reply(self, stdin: str | None) -> CommandOutput:
+        if not self.search_running or self.index == "broken":
+            return CommandOutput(
+                0, json.dumps({"connection": "0x80004005 Error no especificado"}), ""
+            )
+        if self.index == "timeout":
+            from honey_support.application.support.ports import CommandFailed
+
+            raise CommandFailed("Sin respuesta en 45 s: powershell.exe")
+        total = 9000.0 if self.index == "slow" else 150.0
+        reply: dict[str, object] = {}
+        for query in json.loads(stdin or "[]"):
+            rows = (1 if self.indexed else 0) if query["key"] == "scope" else self.index_rows
+            reply[query["key"]] = {"ok": True, "rows": rows, "first": 20.0, "total": total}
+        return CommandOutput(0, json.dumps(reply), "")
+
+    def run(
+        self,
+        args: Sequence[str],
+        *,
+        timeout_s: float,
+        cancel: CancelToken,
+        stdin: str | None = None,
+        env: Mapping[str, str] | None = None,
+        on_output: Any = None,
+    ) -> CommandOutput:
+        program = Path(args[0]).name.lower()
+        self.calls.append(" ".join([program, *args[1:3]]))
+        if program == "wevtutil.exe":
+            if "Microsoft-Windows-Search" in " ".join(args):
+                return CommandOutput(0, "", "")
+            events = [
+                _event_xml("crash", "explorer.exe", module)
+                for module, times in self.crashes.items()
+                for _ in range(times)
+            ] + [_event_xml("hang", "explorer.exe", None) for _ in range(self.hangs)]
+            return CommandOutput(0, "".join(events), "")
+        if program == "powershell.exe" and "CollatorDSO" in " ".join(args):
+            return self._index_reply(stdin)
+        if program == "sc.exe" and args[1] == "config" and args[2].lower() == "wsearch":
+            self.search_start = 2
+            return CommandOutput(0, "[SC] ChangeServiceConfig CORRECTO", "")
+        if program == "sc.exe" and args[1] == "start" and args[2].lower() == "wsearch":
+            if self.search_start == 4:
+                return CommandOutput(1058, "", "El servicio está deshabilitado")
+            self.search_running = True
+            return CommandOutput(0, "", "")
+        if program == "sc.exe" and args[1] == "stop" and args[2].lower() == "wsearch":
+            self.search_running = False
+            return CommandOutput(0, "", "")
+        if program == "sc.exe" and args[1] == "query":
+            state = "4  RUNNING" if self.search_running else "1  STOPPED"
+            return CommandOutput(0, f"        STATE              : {state}", "")
+        if program == "reg.exe" and args[1] == "add" and "SetupCompletedSuccessfully" in args:
+            self.setup_completed = False
+            self.index = "ok"
+            return CommandOutput(0, "", "")
+        if program == "wpr.exe" and args[1] == "-stop":
+            Path(args[2]).write_bytes(b"etl")
+            return CommandOutput(0, "", "")
+        return CommandOutput(0, "", "")
+
+
+@dataclass
+class SimulatedOneDrive:
+    """OneDrive del usuario: cliente, cuenta, raíz registrada, filtro y la subida de prueba.
+    `stuck_until_restart`: no sube hasta que el cliente se reinicia."""
+
+    folder: Path
+    installed: bool = True
+    running: bool = True
+    account: bool = True
+    registered: bool = True
+    filter_start: int | None = 2
+    policy_values: list[tuple[str, str, int]] = field(default_factory=list)
+    problems: list[tuple[str, str]] = field(default_factory=list)
+    items: int = 1200
+    syncs: bool = True
+    stuck_until_restart: bool = False
+    free: int = 50 * 1024**3
+    shell: SimulatedShell | None = None  # el Explorador del mismo equipo (eventos, extensiones)
+    steps: list[str] = field(default_factory=list)
+
+    def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedOneDrive:
+        from honey_support.domain.shell import PolicyValue, SyncScan
+        from honey_support.infrastructure.support.tools import onedrive
+        from honey_support.infrastructure.windows import cloudfiles, launcher
+
+        self.folder.mkdir(parents=True, exist_ok=True)
+        exe = str(self.folder.parent / "OneDrive.exe")
+
+        def scan(folder: str) -> SyncScan:
+            result = SyncScan(files=self.items, folders=10, online_only=self.items // 2)
+            for relative, reason in self.problems:
+                result.add_problem(relative, reason)
+            return result
+
+        def launch(program: str, arguments: Sequence[str] = ()) -> int | None:
+            self.steps.append(f"launch {Path(program).name} {' '.join(arguments)}".strip())
+            argument = arguments[0] if arguments else ""
+            if argument == "/shutdown":
+                self.running = False
+            elif argument == "/reset":
+                self.running = False
+                self.registered = True
+                self.stuck_until_restart = False
+            elif argument in ("/background", exe):
+                self.running = True
+                self.stuck_until_restart = False
+            return 1
+
+        def state(path: str) -> int:
+            ok = self.syncs and self.running and not self.stuck_until_restart
+            return 0x9 if ok else 0x1
+
+        monkeypatch.setattr(
+            onedrive,
+            "client",
+            lambda _env: cloudfiles.Client(exe if self.installed else None, "26.1", True),
+        )
+        monkeypatch.setattr(
+            onedrive,
+            "accounts",
+            lambda _env: (
+                [cloudfiles.Account("Business1", "Empresa", str(self.folder), True)]
+                if self.account
+                else []
+            ),
+        )
+        monkeypatch.setattr(
+            onedrive,
+            "sync_roots",
+            lambda _env: (
+                [cloudfiles.SyncRoot("OneDrive", "Empresa", str(self.folder), True)]
+                if self.registered
+                else []
+            ),
+        )
+        monkeypatch.setattr(
+            onedrive,
+            "cloud_filter",
+            lambda: cloudfiles.FilterState(self.filter_start is not None, self.filter_start),
+        )
+        monkeypatch.setattr(
+            cloudfiles,
+            "policies",
+            lambda _s: [PolicyValue(n, scope, v) for n, scope, v in self.policy_values],
+        )
+        monkeypatch.setattr(onedrive, "running", lambda: [77] if self.running else [])
+        monkeypatch.setattr(onedrive, "scan", scan)
+        monkeypatch.setattr(onedrive, "free_bytes", lambda _f: self.free)
+        monkeypatch.setattr(cloudfiles, "file_state", state)
+        monkeypatch.setattr(onedrive, "_POLL_S", 0.0)
+        monkeypatch.setattr(onedrive, "_SYNC_WAIT_S", 0.2)
+        monkeypatch.setattr(launcher, "launch_detached", launch)
+        monkeypatch.setattr(launcher, "wait_until", lambda condition, *_a, **_k: bool(condition()))
+        return self
+
+    def run(
+        self,
+        args: Sequence[str],
+        *,
+        timeout_s: float,
+        cancel: CancelToken,
+        stdin: str | None = None,
+        env: Mapping[str, str] | None = None,
+        on_output: Any = None,
+    ) -> CommandOutput:
+        program = Path(args[0]).name.lower()
+        if program == "sc.exe" and args[1] == "config" and args[2].lower() == "cldflt":
+            self.filter_start = 2
+        if program == "fltmc.exe" and args[1] == "filters":
+            loaded = self.filter_start == 2
+            return CommandOutput(0, "CldFlt  2  180451  0\n" if loaded else "WdFilter\n", "")
+        if self.shell is not None:
+            return self.shell.run(args, timeout_s=timeout_s, cancel=cancel, stdin=stdin)
+        return CommandOutput(0, "", "")
