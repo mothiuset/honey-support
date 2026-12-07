@@ -31,6 +31,7 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- Editor visual de procesos con revisión del borrador.
 - Buscar instaladores: perfiles por tecnología, Office Deployment Tool y «ya instalado».
 - Centro de actividad en la barra de estado y «Exportar diagnóstico».
 - Dos copias abiertas desde carpetas distintas: aviso con elección y cierre ordenado.

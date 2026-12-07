@@ -364,6 +364,15 @@ prohíbe escribir directivas.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
 
+## Editor visual de procesos (PF-009)
+
+El formulario y el JSON editan el mismo texto: nunca hay dos copias que reconciliar, y con un JSON
+ilegible no se vuelve al formulario (se perdería lo escrito). La validación es la del servidor:
+`POST /api/procedures/preview` valida con el mismo modelo que al guardar y devuelve errores por
+campo, o los pasos con su comando y las comprobaciones previas, sin guardar ni ejecutar. La lista
+de instaladores (`GET /api/procedures/installers`) reutiliza «Buscar instaladores». El adaptador
+se conecta al servicio con `ProcedureService.attach`, así la aplicación no conoce el adaptador.
+
 ## Buscar instaladores y perfiles (PF-008)
 
 La tecnología de un `.exe` sale de marcas en sus primeros 4 MB (`domain/installer_profiles.py`),

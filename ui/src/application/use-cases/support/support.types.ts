@@ -3,6 +3,8 @@ import type {
   ParamValue,
   Plan,
   Procedure,
+  InstallerCandidate,
+  ProcedurePreview,
   ProcedureRun,
   Run,
   ToolDefinition,
@@ -53,4 +55,6 @@ export interface SupportUseCases {
   saveProcedure(document: unknown): Promise<SupportOutcome<Procedure>>
   removeProcedure(slug: string): Promise<number>
   procedureRuns(): Promise<readonly ProcedureRun[]>
+  previewProcedure(document: unknown): Promise<ProcedurePreview>
+  procedureInstallers(): Promise<readonly InstallerCandidate[]>
 }

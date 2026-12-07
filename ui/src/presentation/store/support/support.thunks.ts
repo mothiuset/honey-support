@@ -267,6 +267,18 @@ export const loadProcedureVersions = createAppThunk(
 )
 
 /** Guarda el texto JSON como versión nueva; devuelve si quedó guardado. */
+export const previewProcedure = createAppThunk(
+  'support/previewProcedure',
+  async (document: unknown, { extra }) =>
+    extra.useCases.support.previewProcedure(document),
+)
+
+export const loadInstallers = createAppThunk(
+  'support/installers',
+  async (_: undefined, { extra }) =>
+    extra.useCases.support.procedureInstallers(),
+)
+
 export const saveProcedure = createAppThunk(
   'support/saveProcedure',
   async (text: string, { dispatch, extra }) => {

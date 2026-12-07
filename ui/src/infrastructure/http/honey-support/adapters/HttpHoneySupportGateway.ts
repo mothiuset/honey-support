@@ -13,6 +13,8 @@ import type {
   ParamValue,
   Plan,
   Procedure,
+  InstallerCandidate,
+  ProcedurePreview,
   ProcedureRun,
   Run,
   ToolDefinition,
@@ -156,4 +158,11 @@ export class HttpHoneySupportGateway implements HoneySupportGateway {
       { method: 'POST' },
     )
   procedureRuns = () => this.client.send<ProcedureRun[]>('/api/procedure-runs')
+  previewProcedure = (document: unknown) =>
+    this.client.send<ProcedurePreview>('/api/procedures/preview', {
+      method: 'POST',
+      body: document,
+    })
+  procedureInstallers = () =>
+    this.client.send<InstallerCandidate[]>('/api/procedures/installers')
 }

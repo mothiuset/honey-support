@@ -8,6 +8,8 @@ import type {
   ParamValue,
   Plan,
   Procedure,
+  InstallerCandidate,
+  ProcedurePreview,
   ProcedureRun,
   Run,
   ToolDefinition,
@@ -87,4 +89,6 @@ export interface HoneySupportGateway {
   saveProcedure(document: unknown): Promise<Procedure>
   deleteProcedure(slug: string): Promise<{ readonly removed: number }>
   procedureRuns(): Promise<readonly ProcedureRun[]>
+  previewProcedure(document: unknown): Promise<ProcedurePreview>
+  procedureInstallers(): Promise<readonly InstallerCandidate[]>
 }

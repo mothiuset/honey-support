@@ -219,8 +219,15 @@ Cada ejecución queda en **Soporte > Historial**. Los respaldos (`.reg`, `.cer`,
 ## Procesos de instalación
 
 En **Soporte > Procesos de instalación** hay tres plantillas: equipo recién formateado, oficina y
-firma digital. **Personalizar** abre la definición en JSON; al guardarla queda como versión nueva y
-las anteriores se conservan.
+firma digital. **Personalizar** abre el editor; al guardar queda como versión nueva y las
+anteriores se conservan.
+
+- El **Formulario** arma el proceso sin escribir JSON: cada paso con su tipo, título, identificador
+  y los campos de ese tipo; **Subir**, **Bajar** y **Quitar** lo reordenan, y **Desde la carpeta
+  de instaladores** agrega el paso que propone «Buscar instaladores». **Editar como JSON** muestra
+  el mismo proceso en texto (lo que cambie en uno se ve en el otro).
+- Debajo, **Así se ejecutaría** revisa el borrador sin guardarlo ni ejecutar nada: los pasos con su
+  comando equivalente y lo que impediría cada uno. Un dato inválido se marca en su campo.
 
 - Copie los instaladores a `HoneySupport-datos\instaladores` (la ruta del paso es relativa a esa
   carpeta). Un `.msi` se instala en silencio con `msiexec`; un `.exe` con los argumentos del paso.

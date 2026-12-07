@@ -161,6 +161,20 @@ def support_routes(engine: SupportEngine, procedures: ProcedureService) -> list[
         saved = await run_in_threadpool(procedures.save, await _body(request))
         return JSONResponse(_dump(saved), status_code=201)
 
+    async def procedure_preview(request: Request) -> Any:
+        document = await _body(request)
+        if not isinstance(document, dict):
+            raise ValueError("Se espera un objeto JSON con el proceso")
+        found = await run_in_threadpool(procedures.preview, document, engine.environment())
+        return {
+            "errors": [{"field": f, "message": m} for f, m in found.errors],
+            "steps": [_dump(s) for s in found.steps],
+            "checks": [_dump(c) for c in found.checks],
+        }
+
+    async def procedure_installers(_: Request) -> Any:
+        return await run_in_threadpool(procedures.installers, engine.environment())
+
     async def procedure_remove(request: Request) -> Any:
         return {"removed": await run_in_threadpool(procedures.remove, request.path_params["slug"])}
 
@@ -191,6 +205,8 @@ def support_routes(engine: SupportEngine, procedures: ProcedureService) -> list[
         Route("/api/support/runs/{run_id:str}/changed", _guarded(changed)),
         Route("/api/procedures", _guarded(procedure_catalog)),
         Route("/api/procedures", _guarded(procedure_save), methods=["POST"]),
+        Route("/api/procedures/preview", _guarded(procedure_preview), methods=["POST"]),
+        Route("/api/procedures/installers", _guarded(procedure_installers)),
         Route("/api/procedures/{slug:str}", _guarded(procedure_versions)),
         Route("/api/procedures/{slug:str}/delete", _guarded(procedure_remove), methods=["POST"]),
         Route("/api/procedure-runs", _guarded(procedure_runs)),
