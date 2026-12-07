@@ -77,3 +77,34 @@ def test_records_from_before_the_index_are_still_read(tmp_path: Path) -> None:
 
 def test_load_rejects_odd_identifiers(tmp_path: Path) -> None:
     assert FileRunJournal(lambda: tmp_path).load("../../x") is None
+
+
+def test_the_index_is_never_read_as_a_record(tmp_path: Path, caplog: object) -> None:
+    """PF-007: «Registro de acción ilegible: indice.jsonl» no debe repetirse con un índice sano."""
+    import logging
+
+    journal = FileRunJournal(lambda: tmp_path)
+    journal.save(_run("aaaa1111", "disk.analyze", 3, 1))
+    (tmp_path / "acciones" / "indice.jsonl").unlink()  # obliga a leer desde los archivos
+    with caplog.at_level(logging.INFO):  # type: ignore[attr-defined]
+        assert [v.id for v in journal.recent(10)] == ["aaaa1111"]
+        assert journal.load("aaaa1111") is not None
+        assert [v.id for v in journal.recent(10)] == ["aaaa1111"]
+    assert "ilegible" not in caplog.text  # type: ignore[attr-defined]
+    # El índice que faltaba se rehízo.
+    assert (tmp_path / "acciones" / "indice.jsonl").read_text(encoding="utf-8").count("\n") == 1
+
+
+def test_damaged_index_lines_are_dropped_and_the_index_rewritten(tmp_path: Path) -> None:
+    journal = FileRunJournal(lambda: tmp_path)
+    journal.save(_run("aaaa1111", "disk.analyze", 3, 1))
+    index = tmp_path / "acciones" / "indice.jsonl"
+    # Un corte a mitad de escritura deja una línea incompleta sin salto final.
+    with index.open("ab") as f:
+        f.write(b'{"id": "cortado", "tool": "disk.an')
+    journal.save(_run("bbbb2222", "disk.analyze", 1, 2))
+    assert [v.id for v in journal.recent(10)] == ["bbbb2222", "aaaa1111"]
+    lines = index.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert all(line.startswith("{") and line.endswith("}") for line in lines)
+    assert not (tmp_path / "acciones" / "indice.jsonl.tmp").exists()
