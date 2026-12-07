@@ -187,6 +187,7 @@ class SupportEngine:
             started_at=datetime.now(UTC),
             elevated=True if as_worker else environment.is_elevated,
             fingerprint=fingerprint,
+            stoppable=definition.stoppable,
         )
         active = _ActiveRun(
             run, RunContext(environment, cancel, run_id, lambda: None, secret_values), cancel
@@ -277,6 +278,7 @@ class SupportEngine:
                     update={
                         "log": list(active.context.log),
                         "progress": active.context.progress_state,
+                        "stop_requested": active.context.stop_requested(),
                     }
                 )
             return run
@@ -314,6 +316,18 @@ class SupportEngine:
         if active.run.status is not RunStatus.RUNNING:
             return False
         active.cancel.cancel()
+        return True
+
+    def request_stop(self, run_id: str) -> bool:
+        """Detener al terminar el paso en curso: solo herramientas que lo admiten."""
+        with self._lock:
+            active = self._runs.get(run_id)
+        if active is None:
+            raise RunNotFound(run_id)
+        if active.run.status is not RunStatus.RUNNING or not active.run.stoppable:
+            return False
+        active.context.request_stop()
+        active.context.info("Se detendrá al terminar el paso en curso")
         return True
 
     def history(self, limit: int = 100, tool: str | None = None) -> list[Run]:

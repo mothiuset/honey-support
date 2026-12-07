@@ -9,6 +9,7 @@ import {
 } from '@/application'
 import {
   cancelRun,
+  stopRun,
   checkChanged,
   closeTool,
   loadPrevious,
@@ -166,6 +167,7 @@ export function useToolRunner(
     openVersion: (runId: string) => void dispatch(openRun(runId)),
     start: () => void dispatch(startPlan()),
     cancel: (runId: string) => void dispatch(cancelRun(runId)),
+    stop: (runId: string) => void dispatch(stopRun(runId)),
     reset: () => void dispatch(closeTool()),
   }
 }

@@ -76,6 +76,9 @@ class ToolDefinition(Model):
     # Se ejecuta con el clic donde esté el técnico, sin pantalla ni revisión: abrir una
     # carpeta, vaciar la caché DNS. Solo para lo que no tiene nada que revisar ni deshacer.
     instant: bool = False
+    # Admite «Detener después de este paso»: termina lo que está haciendo y se detiene limpio,
+    # distinto de «Cancelar», que corta ahora.
+    stoppable: bool = False
 
 
 class PlanStep(Model):
@@ -266,6 +269,8 @@ class Run(Model):
     # Huella del estado que leyó una consulta (programas registrados, espacio libre): si
     # cambia, el resultado quedó atrás y la interfaz ofrece actualizarlo.
     fingerprint: str | None = None
+    stoppable: bool = False
+    stop_requested: bool = False
 
 
 Plan.model_rebuild()

@@ -19,9 +19,12 @@ const LEVEL_MARK = {
 export function RunView({
   run,
   onCancel,
+  onStop,
 }: {
   run: Run
   onCancel: (runId: string) => void
+  /** «Detener después de este paso»: termina lo que hace y se detiene limpio. */
+  onStop?: (runId: string) => void
 }) {
   const running = run.status === 'running'
   const { done, total, label } = run.progress
@@ -39,6 +42,19 @@ export function RunView({
             <span className={styles.label}>
               {label ?? last?.text ?? 'Trabajando…'}
             </span>
+            {run.stoppable && onStop ? (
+              <Button
+                size="small"
+                disabled={run.stopRequested}
+                onClick={() => {
+                  onStop(run.id)
+                }}
+              >
+                {run.stopRequested
+                  ? 'Se detendrá al terminar el paso'
+                  : 'Detener después de este paso'}
+              </Button>
+            ) : null}
             <Button
               size="small"
               onClick={() => {

@@ -214,6 +214,10 @@ class ProcedureService:
             if state is StepState.FAILED:
                 ctx.error(f"{step.title}: {detail}")
                 break
+            stop = getattr(ctx, "stop_requested", None)
+            if stop is not None and stop() and index + 1 < total:
+                ctx.info("Detenido por el técnico después de este paso; se puede continuar")
+                break
         return self._close(run)
 
     def mark(

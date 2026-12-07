@@ -83,6 +83,7 @@ def tool(
     network: bool = False,
     action: str | None = None,
     instant: bool = False,
+    stoppable: bool = False,
 ) -> ToolDefinition:
     return ToolDefinition(
         id=id,
@@ -96,6 +97,7 @@ def tool(
         contacts_network=network,
         action_label=action,
         instant=instant,
+        stoppable=stoppable,
     )
 
 

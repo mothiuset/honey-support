@@ -129,6 +129,13 @@ export const cancelRun = createAppThunk(
   },
 )
 
+export const stopRun = createAppThunk(
+  'support/stop',
+  async (runId: string, { extra }) => {
+    await extra.useCases.support.stop(runId)
+  },
+)
+
 export const closeTool = createAppThunk(
   'support/close',
   (_: undefined, { dispatch }) => {

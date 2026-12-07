@@ -52,6 +52,7 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Directivas: causas (hora, Registry.pol, 1096, canal seguro), bloqueo sin controlador o puertos, respaldo y renombre de Registry.pol | `test_support_policies` | Dominio simulado; Registry.pol en una carpeta temporal |
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
+| Detener después del paso: limpio, reanudable sin repetir; solo herramientas que lo admiten | `test_procedure_states` | Disco real, motor real |
 | Procesos: estado global, solo el paso que sigue y solo manuales como hechos, terminada sin acciones, cancelar y reanudar sin repetir, otro equipo rechazado, definición fijada | `test_procedure_states`, `test_support_ui` | Disco real, ejecutor simulado |
 | Paquetes ZIP/7Z: rutas peligrosas, vínculos, cifrado, duplicados, bombas, tamaño falseado, ZIP dañado, SHA-256, firma ausente o alterada, varios instaladores, cuarentena, bloqueo WDAC que detiene aunque sea opcional, reanudar sin extraer de nuevo, cancelar, espacio, original intacto, revisión sin extraer | `test_packages` | Disco real, firma y comandos simulados |
 | `.7z` creado y extraído con `tar.exe`, `.zip`, firma real de Microsoft y ejecución real del instalador desde su carpeta; uno sin firma rechazado | `test_packages_real` | Real (`where.exe /?`, no cambia nada) |

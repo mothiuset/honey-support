@@ -578,6 +578,7 @@ def procedure_tools(
                     choice("retry_failed", "Reintentar fallidos", [("", "No"), ("yes", "Sí")]),
                 ],
                 hidden=True,
+                stoppable=True,
             ),
             plan_steps,
             run_procedure,

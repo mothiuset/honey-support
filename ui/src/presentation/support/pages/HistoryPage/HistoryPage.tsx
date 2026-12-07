@@ -69,7 +69,7 @@ export function HistoryPage() {
         <h1>{view.run?.title ?? 'Ejecución'}</h1>
         {view.run ? (
           <>
-            <RunView run={view.run} onCancel={view.cancel} />
+            <RunView run={view.run} onCancel={view.cancel} onStop={view.stop} />
             {view.run.result ? (
               <ResultView result={view.run.result} onOpenFolder={openFolder} />
             ) : null}
