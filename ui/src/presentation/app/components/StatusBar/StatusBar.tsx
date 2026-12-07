@@ -13,7 +13,7 @@ export function StatusBar() {
   const openFolder = useOpenFolder()
 
   return (
-    <footer className={styles.bar} aria-label="Estado de Honey Check">
+    <footer className={styles.bar} aria-label="Estado de Honey Support">
       <span className={styles.item} title={`Este equipo: ${bar.thisDevice}`}>
         <span className={styles.label}>Este equipo</span>
         <strong className={styles.name}>{bar.thisDevice}</strong>

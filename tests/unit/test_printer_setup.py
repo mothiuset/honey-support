@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.engine import SupportEngine
-from honey_check.application.support.ports import CommandOutput, SupportEnvironment
-from honey_check.domain.drivers import best_printer_driver, printer_brand
-from honey_check.domain.support import CheckStatus, Run, RunStatus
-from honey_check.infrastructure.support.tools import printer_drivers as pd
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.engine import SupportEngine
+from honey_support.application.support.ports import CommandOutput, SupportEnvironment
+from honey_support.domain.drivers import best_printer_driver, printer_brand
+from honey_support.domain.support import CheckStatus, Run, RunStatus
+from honey_support.infrastructure.support.tools import printer_drivers as pd
 
 INSTALLED = [
     "Marca Ficticia LaserPro M404-M405 PCL 6",

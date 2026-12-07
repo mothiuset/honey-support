@@ -9,14 +9,14 @@ import {
   type AppUseCases,
 } from '@/application/use-cases'
 import { ApiClient } from '@/infrastructure/http/client/ApiClient'
-import { HttpHoneyCheckGateway } from '@/infrastructure/http/honey-check/adapters/HttpHoneyCheckGateway'
+import { HttpHoneySupportGateway } from '@/infrastructure/http/honey-support/adapters/HttpHoneySupportGateway'
 
 export interface AppContainer {
   readonly useCases: AppUseCases
 }
 
 export function buildContainer(): AppContainer {
-  const gateway = new HttpHoneyCheckGateway(new ApiClient())
+  const gateway = new HttpHoneySupportGateway(new ApiClient())
   return {
     useCases: {
       session: createSessionUseCases({ gateway }),

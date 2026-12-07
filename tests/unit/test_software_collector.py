@@ -8,14 +8,14 @@ from typing import Any
 import pytest
 
 from fakes import FakeAppx, FakeFiles, FakeRegistry, FakeSignatures, make_context, make_ports
-from honey_check.application.ports import (
+from honey_support.application.ports import (
     CimErrorKind,
     FileMetadata,
     RegistryHive,
     RegistryView,
     SignatureResult,
 )
-from honey_check.domain.inventory import (
+from honey_support.domain.inventory import (
     DetectionMechanism,
     InstallerType,
     PathState,
@@ -23,8 +23,8 @@ from honey_check.domain.inventory import (
     SoftwareScope,
     SoftwareSourceStatus,
 )
-from honey_check.domain.observed import Confidence
-from honey_check.infrastructure.collectors.software import (
+from honey_support.domain.observed import Confidence
+from honey_support.infrastructure.collectors.software import (
     SoftwareCollector,
     architecture_from_name,
     choose_candidate,

@@ -4,14 +4,14 @@
 import { isReadable } from '@/domain/devices/Device'
 import {
   GatewayError,
-  type HoneyCheckGateway,
-} from '../../ports/HoneyCheckGateway'
+  type HoneySupportGateway,
+} from '../../ports/HoneySupportGateway'
 import type { InventoryUseCases } from './inventories.types'
 
 export function createInventoryUseCases({
   gateway,
 }: {
-  gateway: HoneyCheckGateway
+  gateway: HoneySupportGateway
 }): InventoryUseCases {
   async function history(deviceKey: string | null) {
     const [items, page] = await Promise.all([

@@ -31,6 +31,10 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- **Honey Support** (antes Honey Check): ejecutable, paquete, interfaz, descarga y logo con el
+  nombre nuevo; usa la `HoneyCheck-datos` existente donde está y convive con un `HoneyCheck.exe`
+  abierto. Clon independiente: LF fijo y Prettier dentro de `ui/`.
+
 - Impresora de red con solo la IP: modelo por SNMP y controlador elegido solo (instalado,
   almacén, carpeta, universal de la marca o genérico); agregar, quitar y cambiar controladores.
 

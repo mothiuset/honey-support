@@ -1,5 +1,5 @@
 @echo off
-rem Compila Honey Check y deja solo la compilacion nueva en dist\HoneyCheck.
+rem Compila Honey Support y deja solo la compilacion nueva en dist\HoneySupport.
 rem Doble clic, o desde la terminal: compilar.cmd [--sin-abrir]
 setlocal
 cd /d "%~dp0"

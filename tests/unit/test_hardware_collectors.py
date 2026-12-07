@@ -8,11 +8,11 @@ import pytest
 
 from fakes import FakeCim, FakeNative, make_context, make_ports
 from fixtures.vendors import ACER, ALL_VENDORS, DELL, GIB, HP, LENOVO, PCSMART
-from honey_check.application.collection import ModuleFailed
-from honey_check.application.ports import CimErrorKind
-from honey_check.domain.classification import DeviceType, DiskBus, DiskKind
-from honey_check.domain.observed import Confidence, Reason
-from honey_check.infrastructure.collectors.hardware import (
+from honey_support.application.collection import ModuleFailed
+from honey_support.application.ports import CimErrorKind
+from honey_support.domain.classification import DeviceType, DiskBus, DiskKind
+from honey_support.domain.observed import Confidence, Reason
+from honey_support.infrastructure.collectors.hardware import (
     IdentityCollector,
     MemoryCollector,
     ProcessorCollector,
@@ -260,12 +260,12 @@ class TestStorage:
         assert "USB-SERIE-SECRETA" not in section.model_dump_json()
 
     def test_drive_letter_arrives_as_a_number_from_com(self) -> None:
-        from honey_check.infrastructure.collectors.hardware import _letter
+        from honey_support.infrastructure.collectors.hardware import _letter
 
         assert (_letter(67), _letter("D"), _letter(0), _letter(None)) == ("C", "D", None, None)
 
     def test_vendor_is_inferred_from_the_model_when_windows_leaves_it_empty(self) -> None:
-        from honey_check.domain.classification import controller_vendor, disk_vendor
+        from honey_support.domain.classification import controller_vendor, disk_vendor
 
         assert disk_vendor("WDC WD10EZEX-00BN5A0") == "Western Digital"
         assert disk_vendor("ST1000DM010") == "Seagate"

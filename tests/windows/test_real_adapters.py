@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.application.ports import (
+from honey_support.application.ports import (
     CancelToken,
     CimErrorKind,
     CimQuery,
@@ -21,18 +21,22 @@ from honey_check.application.ports import (
     RegistryKeyMissing,
     RegistryView,
 )
-from honey_check.domain.inventory import PathState
-from honey_check.infrastructure.windows.files import WinFileInspector, read_pe_machine
-from honey_check.infrastructure.windows.native import WinNativeSystem
-from honey_check.infrastructure.windows.powershell import (
+from honey_support.domain.inventory import PathState
+from honey_support.infrastructure.windows.files import WinFileInspector, read_pe_machine
+from honey_support.infrastructure.windows.native import WinNativeSystem
+from honey_support.infrastructure.windows.powershell import (
     PowerShell,
     PowerShellAppx,
     PowerShellCim,
     PowerShellInfo,
     PowerShellSignatures,
 )
-from honey_check.infrastructure.windows.process import ProcessRunner, ProcessTimeout, system32_path
-from honey_check.infrastructure.windows.registry import WinRegistry
+from honey_support.infrastructure.windows.process import (
+    ProcessRunner,
+    ProcessTimeout,
+    system32_path,
+)
+from honey_support.infrastructure.windows.registry import WinRegistry
 
 pytestmark = pytest.mark.windows_real
 
@@ -103,7 +107,7 @@ class TestProcessRunner:
         assert time.monotonic() - started < 10
 
     def test_output_limit(self) -> None:
-        from honey_check.infrastructure.windows.process import OutputTooLarge
+        from honey_support.infrastructure.windows.process import OutputTooLarge
 
         limited = ProcessRunner(max_output_bytes=1024)
         args = [sys.executable, "-c", "import sys; sys.stdout.write('x' * 1000000)"]
@@ -140,7 +144,7 @@ Emit @{ text = $value }
     )
     def test_cim_script_works_in_constrained_language(self, powershell, prefix) -> None:
         """Simula AppLocker/WDAC: el script de consulta debe funcionar sin FullLanguage."""
-        from honey_check.infrastructure.windows import powershell as module
+        from honey_support.infrastructure.windows import powershell as module
 
         payload = [
             {
@@ -161,7 +165,7 @@ Emit @{ text = $value }
         "prefix", ["$ExecutionContext.SessionState.LanguageMode='ConstrainedLanguage';"]
     )
     def test_appx_script_works_in_constrained_language(self, powershell, prefix) -> None:
-        from honey_check.infrastructure.windows import powershell as module
+        from honey_support.infrastructure.windows import powershell as module
 
         answer = powershell.run_json(prefix + module._APPX_SCRIPT, None, CancelToken(), 90)
         assert "rows" in answer
@@ -215,7 +219,7 @@ class TestRegistry:
     def test_missing_key(self) -> None:
         with pytest.raises(RegistryKeyMissing):
             WinRegistry().subkeys(
-                RegistryHive.CURRENT_USER, r"Software\HoneyCheck\NoExiste", RegistryView.DEFAULT
+                RegistryHive.CURRENT_USER, r"Software\HoneySupport\NoExiste", RegistryView.DEFAULT
             )
 
     def test_last_write(self) -> None:
@@ -297,7 +301,7 @@ def test_disks_and_partitions_include_the_system_drive() -> None:
     """Cada disco físico con sus particiones, sin administrador; la del sistema tiene su letra."""
     import os
 
-    from honey_check.infrastructure.windows.volumes import list_disks
+    from honey_support.infrastructure.windows.volumes import list_disks
 
     disks = list_disks()
     assert disks

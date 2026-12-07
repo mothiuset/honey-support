@@ -1,12 +1,12 @@
 // Equipos guardados en la carpeta de datos: búsqueda paginada en el servidor, versiones y retiro.
 
-import type { HoneyCheckGateway } from '../../ports/HoneyCheckGateway'
+import type { HoneySupportGateway } from '../../ports/HoneySupportGateway'
 import type { DeviceUseCases } from './devices.types'
 
 export function createDeviceUseCases({
   gateway,
 }: {
-  gateway: HoneyCheckGateway
+  gateway: HoneySupportGateway
 }): DeviceUseCases {
   return {
     search: (search) => gateway.devices(search),

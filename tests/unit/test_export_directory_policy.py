@@ -5,14 +5,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from honey_check.application import service as service_module
-from honey_check.application.service import (
+from honey_support.application import service as service_module
+from honey_support.application.service import (
     AlternateDirectoryRejected,
     InventoryService,
     validate_alternate_directory,
 )
-from honey_check.composition import is_network_export_path
-from honey_check.infrastructure.windows import files
+from honey_support.composition import is_network_export_path
+from honey_support.infrastructure.windows import files
 
 
 def test_mapped_network_drive_rejected_before_any_directory_lookup(

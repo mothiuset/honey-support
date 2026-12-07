@@ -106,7 +106,7 @@ export function useToolRunner(
   }, [previousId])
 
   // Mientras se ve el resultado de una consulta, se pregunta si el equipo cambió (un programa
-  // desinstalado, espacio liberado), también desde fuera de Honey Check. Al volver a la ventana se
+  // desinstalado, espacio liberado), también desde fuera de Honey Support. Al volver a la ventana se
   // pregunta enseguida.
   const watched =
     run && isRead && run.status !== 'running' && run.fingerprint ? run.id : null

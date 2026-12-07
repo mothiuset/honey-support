@@ -11,8 +11,8 @@ from support_demo import demo_support
 from fakes import FakeAppx, FakeCim, FakeFiles, FakeRegistry, FakeSignatures, make_ports
 from fixtures.devices import all_nodes
 from fixtures.vendors import ACER, HP
-from honey_check.application.collection import CollectionContext
-from honey_check.application.ports import (
+from honey_support.application.collection import CollectionContext
+from honey_support.application.ports import (
     CancelToken,
     CimErrorKind,
     FileMetadata,
@@ -20,20 +20,20 @@ from honey_check.application.ports import (
     RegistryView,
     SignatureResult,
 )
-from honey_check.application.scan import ScanCoordinator
-from honey_check.application.service import CurrentDevice, InventoryService
-from honey_check.composition import default_collectors
-from honey_check.domain.identity import device_key
-from honey_check.infrastructure.collectors.hardware import IdentityCollector
-from honey_check.infrastructure.device_store import (
+from honey_support.application.scan import ScanCoordinator
+from honey_support.application.service import CurrentDevice, InventoryService
+from honey_support.composition import default_collectors
+from honey_support.domain.identity import device_key
+from honey_support.infrastructure.collectors.hardware import IdentityCollector
+from honey_support.infrastructure.device_store import (
     DeviceInventoryStore,
     InventoryNotFound,
     InventoryUnreadable,
     is_directory_writable,
 )
-from honey_check.presentation.http.app import AppCallbacks, create_app
-from honey_check.presentation.http.security import SessionGuard
-from honey_check.presentation.http.server import LocalServer
+from honey_support.presentation.http.app import AppCallbacks, create_app
+from honey_support.presentation.http.security import SessionGuard
+from honey_support.presentation.http.server import LocalServer
 
 UNINSTALL = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
 HOSTILE_NAME = '<img src=x onerror="window.__xss=1">Programa <b>hostil</b>'

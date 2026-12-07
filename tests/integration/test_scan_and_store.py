@@ -15,30 +15,30 @@ from pydantic import BaseModel
 
 from fakes import FakeCim, make_ports
 from fixtures.vendors import ACER, HP
-from honey_check.application.ports import (
+from honey_support.application.ports import (
     CancelToken,
     CimError,
     CimErrorKind,
     CimResult,
     StoreWriteError,
 )
-from honey_check.application.scan import ScanAlreadyRunning, ScanCoordinator, ScanState
-from honey_check.application.service import (
+from honey_support.application.scan import ScanAlreadyRunning, ScanCoordinator, ScanState
+from honey_support.application.service import (
     AlternateDirectoryRejected,
     InventoryService,
     NoPendingInventory,
     validate_alternate_directory,
 )
-from honey_check.composition import default_collectors
-from honey_check.domain.inventory import (
+from honey_support.composition import default_collectors
+from honey_support.domain.inventory import (
     SCHEMA_VERSION,
     CollectionStatus,
     Inventory,
     ModuleStatus,
 )
-from honey_check.domain.migrations import load_document
-from honey_check.infrastructure import device_store
-from honey_check.infrastructure.device_store import (
+from honey_support.domain.migrations import load_document
+from honey_support.infrastructure import device_store
+from honey_support.infrastructure.device_store import (
     DeviceInventoryStore,
     InventoryNotFound,
     InventoryUnreadable,
@@ -137,7 +137,7 @@ class TestModuleIsolation:
 
     def test_module_with_invalid_data_is_rejected_alone(self) -> None:
         def invalid(ctx: Any) -> BaseModel:
-            from honey_check.domain.observed import Observed
+            from honey_support.domain.observed import Observed
 
             return Observed[str](value="x", confidence="reported")  # sin origen: viola el contrato
 
@@ -397,7 +397,7 @@ class TestIndexAndHistory:
         [
             (b"{", "invalid_json"),
             (b"[1,2]", "invalid_json"),
-            (b'{"hello":"world"}', "el archivo no es un inventario de Honey Check"),
+            (b'{"hello":"world"}', "el archivo no es un inventario de Honey Support"),
             (
                 b'{"schema":{"name":"honey-check.inventory","version":"2.0.0"}}',
                 "schema_validation_failed",
@@ -449,7 +449,7 @@ class TestLegacyImport:
         legacy = self.legacy_file(
             usb, inventory, "honey-check_PC-FICTICIO-01_2026-11-04_103000.json"
         )
-        store = DeviceInventoryStore(usb / "HoneyCheck-datos")
+        store = DeviceInventoryStore(usb / "HoneySupport-datos")
         report = store.import_legacy(usb)
         assert report.imported == 1
         assert report.skipped == []
@@ -493,7 +493,7 @@ class TestLegacyImport:
 
 def make_service(directory: Path, ports: Any = None, **kwargs: Any) -> InventoryService:
     return InventoryService(
-        DeviceInventoryStore(directory / "HoneyCheck-datos"),
+        DeviceInventoryStore(directory / "HoneySupport-datos"),
         lambda on_finished: ScanCoordinator(
             default_collectors(), ports or full_ports(), "0.2.0", "abc", on_finished
         ),
@@ -509,7 +509,7 @@ class TestService:
         service = make_service(tmp_path, on_saved=saved.append)
         service.start_scan()
         assert service.scans.wait(30)
-        assert tmp_path / "HoneyCheck-datos" in saved[0].path.parents
+        assert tmp_path / "HoneySupport-datos" in saved[0].path.parents
         assert not list(tmp_path.glob("*.json"))
         assert service.last_saved == saved[0]
         assert service.export_failure is None
@@ -558,11 +558,11 @@ class TestService:
         assert service.pending_inventory().device is not None
 
         saved = service.export_pending_to(str(other))
-        assert other / "HoneyCheck-datos" in saved.path.parents
+        assert other / "HoneySupport-datos" in saved.path.parents
         assert service.export_failure is None
         with pytest.raises(NoPendingInventory):
             service.pending_inventory()
-        assert service.workspace().directory == other / "HoneyCheck-datos"
+        assert service.workspace().directory == other / "HoneySupport-datos"
 
     def test_alternate_folder_must_be_writable(self, tmp_path: Path) -> None:
         service = InventoryService(
@@ -588,7 +588,7 @@ class TestService:
             ("//servidor-ficticio/compartido", "network_path_not_allowed"),
             ("carpeta\\relativa", "path_must_be_absolute"),
             ("C:\\a\\..\\b", "invalid_path"),
-            ("C:\\no-existe-honey-check", "directory_not_found"),
+            ("C:\\no-existe-honey-support", "directory_not_found"),
             ("a\x00b", "invalid_path"),
             ("x" * 2000, "invalid_path"),
         ],
@@ -605,7 +605,7 @@ class TestService:
             "Win32_ComputerSystem": [{**HP["Win32_ComputerSystem"][0], "Model": "Otro Modelo"}],
         }
         second = run_scan(default_collectors(), make_ports(cim=FakeCim(rows)))
-        store = DeviceInventoryStore(tmp_path / "HoneyCheck-datos")
+        store = DeviceInventoryStore(tmp_path / "HoneySupport-datos")
         a = store.save(first)
         b = store.save(second)
         assert b.sequence == 2
@@ -620,7 +620,7 @@ class TestService:
 class TestSchemaContract:
     def test_published_schema_is_in_sync(self) -> None:
         """El contrato publicado no puede divergir de los modelos."""
-        from honey_check.domain.inventory import SCHEMA_VERSION
+        from honey_support.domain.inventory import SCHEMA_VERSION
 
         schema_path = (
             Path(__file__).parents[2] / "schema" / f"inventory-{SCHEMA_VERSION}.schema.json"
@@ -633,7 +633,7 @@ class TestIcons:
     PNG = b"\x89PNG\r\n\x1a\n" + b"icono-ficticio"
 
     def scanned_with_icon(self) -> Inventory:
-        from honey_check.application.collection import CollectionContext
+        from honey_support.application.collection import CollectionContext
 
         class WithIcon:
             name = "identity"

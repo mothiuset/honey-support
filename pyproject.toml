@@ -1,5 +1,5 @@
 [project]
-name = "honey-check"
+name = "honey-support"
 version = "0.2.0"
 description = "Inventario y diagnóstico técnico local y portable para equipos Windows"
 readme = "README.md"
@@ -26,7 +26,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/honey_check"]
+packages = ["src/honey_support"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -52,9 +52,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S310", "S607", "E501"]
-"src/honey_check/infrastructure/windows/powershell.py" = ["E501"]
+"src/honey_support/infrastructure/windows/powershell.py" = ["E501"]
 # Catálogos de herramientas: descripciones y comandos equivalentes legibles en una línea.
-"src/honey_check/infrastructure/support/tools/*.py" = ["E501"]
+"src/honey_support/infrastructure/support/tools/*.py" = ["E501"]
 "tools/**" = ["S607", "S310"]
 
 [tool.mypy]

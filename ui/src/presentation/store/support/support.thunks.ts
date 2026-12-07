@@ -301,7 +301,7 @@ export const removeProcedure = createAppThunk(
       askConfirmation({
         title: `Eliminar «${name}»`,
         message:
-          'Todas sus versiones van a la papelera de HoneyCheck-datos. Si era una copia de una plantilla, vuelve a verse la plantilla original.',
+          'Todas sus versiones van a la papelera de HoneySupport-datos. Si era una copia de una plantilla, vuelve a verse la plantilla original.',
         confirmLabel: 'Eliminar',
         danger: true,
       }),

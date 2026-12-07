@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from honey_check.domain.support import (
+from honey_support.domain.support import (
     Chart,
     ChartKind,
     Risk,
@@ -13,8 +13,8 @@ from honey_check.domain.support import (
     RunStatus,
     ToolResult,
 )
-from honey_check.infrastructure.support.base import fact
-from honey_check.infrastructure.support.journal import FileRunJournal
+from honey_support.infrastructure.support.base import fact
+from honey_support.infrastructure.support.journal import FileRunJournal
 
 
 def _run(run_id: str, tool: str, minutes_ago: int, size: int) -> Run:

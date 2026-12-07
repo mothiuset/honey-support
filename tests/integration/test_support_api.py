@@ -10,16 +10,16 @@ import pytest
 from starlette.testclient import TestClient
 from test_http_security import ORIGIN, PORT, Harness
 
-from honey_check.application.support.engine import SupportEngine
-from honey_check.application.support.ports import SupportEnvironment
-from honey_check.application.support.procedures import ProcedureService
-from honey_check.domain.support import Risk, ToolResult
-from honey_check.infrastructure.device_store import InventoryNotFound, InventoryUnreadable
-from honey_check.infrastructure.support.base import SupportTool, check, fact, step, text, tool
-from honey_check.infrastructure.support.journal import FileRunJournal
-from honey_check.infrastructure.support.procedure_store import FileProcedureStore
-from honey_check.presentation.http.app import AppCallbacks, create_app
-from honey_check.presentation.http.security import CSRF_HEADER, SessionGuard
+from honey_support.application.support.engine import SupportEngine
+from honey_support.application.support.ports import SupportEnvironment
+from honey_support.application.support.procedures import ProcedureService
+from honey_support.domain.support import Risk, ToolResult
+from honey_support.infrastructure.device_store import InventoryNotFound, InventoryUnreadable
+from honey_support.infrastructure.support.base import SupportTool, check, fact, step, text, tool
+from honey_support.infrastructure.support.journal import FileRunJournal
+from honey_support.infrastructure.support.procedure_store import FileProcedureStore
+from honey_support.presentation.http.app import AppCallbacks, create_app
+from honey_support.presentation.http.security import CSRF_HEADER, SessionGuard
 
 CHANGES: list[str] = []
 
@@ -49,7 +49,7 @@ TOOLS = [
 class SupportHarness(Harness):
     def __init__(self, directory: Path) -> None:
         super().__init__(directory)
-        data = directory / "HoneyCheck-datos"
+        data = directory / "HoneySupport-datos"
         self.engine = SupportEngine(
             TOOLS,
             FileRunJournal(lambda: data),

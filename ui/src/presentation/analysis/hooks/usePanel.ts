@@ -39,7 +39,7 @@ export function usePanel() {
     inventory,
     title:
       device?.hostname.value ??
-      (inventory ? 'Equipo sin nombre' : 'Honey Check'),
+      (inventory ? 'Equipo sin nombre' : 'Honey Support'),
     subtitle: inventory
       ? [device?.manufacturer.value, device?.model.value]
           .filter(Boolean)

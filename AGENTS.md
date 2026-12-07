@@ -1,4 +1,4 @@
-# Honey Check
+# Honey Support
 
 Aplicación portable de inventario y soporte para equipos Windows. Antes de cambiarla, lea
 `docs/architecture.md`, `docs/security.md` y `docs/decisions.md`.
@@ -14,7 +14,7 @@ Aplicación portable de inventario y soporte para equipos Windows. Antes de camb
 - Dependencias de ejecución: licencia permisiva y sin telemetría (`tools/licenses.py`).
 - Inventarios, logs y capturas reales nunca entran al repositorio; los fixtures son ficticios.
 - `docs/testing.md` separa mocks de pruebas reales: marque una validación solo con evidencia.
-- Interfaz: siga `.agents/skills/honey-check-ui` (sistema de diseño, componentes y revisión con
+- Interfaz: siga `.agents/skills/honey-support-ui` (sistema de diseño, componentes y revisión con
   capturas en Edge) para cualquier pantalla o resultado que la interfaz muestre.
 
 - Soporte: solucionadores (diagnóstico, arreglo de solo la causa, verificación), no comandos sueltos.

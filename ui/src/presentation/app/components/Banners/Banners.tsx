@@ -8,14 +8,14 @@ export function Banners() {
     <>
       {banners.unavailable ? (
         <div className={styles.banner} data-tone="bad">
-          La carpeta de Honey Check no está disponible. Si retiró la USB, vuelva
-          a conectarla; los análisis nuevos quedarán en memoria hasta elegir
-          otro destino.
+          La carpeta de Honey Support no está disponible. Si retiró la USB,
+          vuelva a conectarla; los análisis nuevos quedarán en memoria hasta
+          elegir otro destino.
         </div>
       ) : null}
       {banners.readOnly ? (
         <div className={styles.banner} data-tone="bad">
-          La carpeta de Honey Check no permite escribir. Elija otro destino en
+          La carpeta de Honey Support no permite escribir. Elija otro destino en
           Carpeta de datos.
         </div>
       ) : null}

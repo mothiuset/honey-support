@@ -6,9 +6,9 @@ from collections.abc import Sequence
 
 import pytest
 
-from honey_check.application.ports import CancelToken, CimError, CimErrorKind, CimQuery, CimResult
-from honey_check.infrastructure.windows.com import ComError
-from honey_check.infrastructure.windows.wmi import CimWithFallback, classify, convert, dmtf_to_iso
+from honey_support.application.ports import CancelToken, CimError, CimErrorKind, CimQuery, CimResult
+from honey_support.infrastructure.windows.com import ComError
+from honey_support.infrastructure.windows.wmi import CimWithFallback, classify, convert, dmtf_to_iso
 
 
 @pytest.mark.parametrize(

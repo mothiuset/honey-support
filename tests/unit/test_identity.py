@@ -8,10 +8,10 @@ import pytest
 
 from fakes import FakeCim, make_context, make_ports
 from fixtures.vendors import ACER, HP, PCSMART
-from honey_check.domain.identity import IdentityBasis, device_key
-from honey_check.domain.inventory import SCHEMA_VERSION
-from honey_check.domain.migrations import upgrade
-from honey_check.infrastructure.collectors.hardware import IdentityCollector
+from honey_support.domain.identity import IdentityBasis, device_key
+from honey_support.domain.inventory import SCHEMA_VERSION
+from honey_support.domain.migrations import upgrade
+from honey_support.infrastructure.collectors.hardware import IdentityCollector
 
 
 def identity(rows: dict[str, Any]) -> Any:

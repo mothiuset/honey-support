@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.infrastructure.windows.icons import ICON_SIZE, WinIconExtractor, encode_png
-from honey_check.infrastructure.windows.process import system32_path
+from honey_support.infrastructure.windows.icons import ICON_SIZE, WinIconExtractor, encode_png
+from honey_support.infrastructure.windows.process import system32_path
 
 pytestmark = pytest.mark.windows_real
 

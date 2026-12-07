@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from honey_check.application.collection import CollectionContext
-from honey_check.application.ports import (
+from honey_support.application.collection import CollectionContext
+from honey_support.application.ports import (
     AppxQueryError,
     CancelToken,
     CimError,
@@ -25,7 +25,7 @@ from honey_check.application.ports import (
     SignatureResult,
     TpmNativeInfo,
 )
-from honey_check.domain.inventory import PathState
+from honey_support.domain.inventory import PathState
 
 
 class FakeCim:

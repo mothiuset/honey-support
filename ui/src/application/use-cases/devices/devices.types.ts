@@ -3,7 +3,7 @@ import type {
   DeviceVersion,
   InventorySummary,
 } from '@/domain/devices/Device'
-import type { DeviceSearch } from '../../ports/HoneyCheckGateway'
+import type { DeviceSearch } from '../../ports/HoneySupportGateway'
 
 export interface DeviceUseCases {
   search(search: DeviceSearch): Promise<DevicePage>

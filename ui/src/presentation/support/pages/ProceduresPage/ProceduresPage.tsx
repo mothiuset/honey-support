@@ -17,7 +17,7 @@ import styles from './ProceduresPage.module.css'
 const STEP_KINDS: readonly [string, string][] = [
   [
     'install',
-    'Instalar desde HoneyCheck-datos\\instaladores (params: file, args)',
+    'Instalar desde HoneySupport-datos\\instaladores (params: file, args)',
   ],
   ['verify_program', 'Comprobar un programa instalado (name, min_version)'],
   ['verify_certificate', 'Comprobar un certificado personal (text)'],
@@ -141,10 +141,10 @@ export function ProceduresPage() {
     <>
       <h1>Procesos de instalación</h1>
       <Lede>
-        Listas de pasos para dejar un equipo listo. Honey Check hace los pasos
+        Listas de pasos para dejar un equipo listo. Honey Support hace los pasos
         automáticos, se detiene en los manuales hasta que usted los marque y se
         puede continuar después, incluso tras reiniciar. Los instaladores se
-        toman de HoneyCheck-datos\instaladores.
+        toman de HoneySupport-datos\instaladores.
       </Lede>
       {view.message ? (
         <Notice>

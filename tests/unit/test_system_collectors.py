@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 
 from fakes import FakeCim, FakeNative, FakePowerShellInfo, FakeRegistry, make_context, make_ports
-from honey_check.application.collection import ModuleFailed
-from honey_check.application.ports import CimErrorKind, RegistryHive, RegistryView, TpmNativeInfo
-from honey_check.domain.observed import Confidence, Reason
-from honey_check.infrastructure.collectors.system import (
+from honey_support.application.collection import ModuleFailed
+from honey_support.application.ports import CimErrorKind, RegistryHive, RegistryView, TpmNativeInfo
+from honey_support.domain.observed import Confidence, Reason
+from honey_support.infrastructure.collectors.system import (
     BatteryCollector,
     DevicesCollector,
     DisplayCollector,

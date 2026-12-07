@@ -10,7 +10,7 @@ un inventario previo nunca se sobrescribe.
 ## Versionado
 
 `schema.version` sigue SemVer. Un cambio incompatible sube la versión mayor y añade una migración
-en `domain/migrations.py`. Honey Check rechaza documentos de un esquema más reciente que el suyo:
+en `domain/migrations.py`. Honey Support rechaza documentos de un esquema más reciente que el suyo:
 el historial los lista como no legibles, sin fallar.
 
 ## Estructura

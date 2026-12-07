@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.context import Attempt, first_that_works
-from honey_check.application.support.engine import (
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.context import Attempt, first_that_works
+from honey_support.application.support.engine import (
     ChangeInProgress,
     ConfirmationRequired,
     ElevationRequired,
@@ -20,14 +20,14 @@ from honey_check.application.support.engine import (
     SupportEngine,
     UnknownTool,
 )
-from honey_check.application.support.params import InvalidParams
-from honey_check.application.support.ports import (
+from honey_support.application.support.params import InvalidParams
+from honey_support.application.support.ports import (
     CommandOutput,
     SupportEnvironment,
     ToolContext,
 )
-from honey_check.domain.support import Risk, Run, RunStatus, ToolResult
-from honey_check.infrastructure.support.base import (
+from honey_support.domain.support import Risk, Run, RunStatus, ToolResult
+from honey_support.infrastructure.support.base import (
     SupportTool,
     check,
     choice,
@@ -294,7 +294,7 @@ def test_first_that_works_falls_back_and_reports_the_way_used() -> None:
 
 
 def test_a_read_result_knows_when_the_machine_changed(tmp_path: Path) -> None:
-    from honey_check.infrastructure.support.base import tool
+    from honey_support.infrastructure.support.base import tool
 
     state = {"value": "a"}
     probe = SupportTool(

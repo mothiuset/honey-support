@@ -2873,7 +2873,7 @@
     },
     "UninstallReference": {
       "additionalProperties": false,
-      "description": "Referencia informativa. Honey Check nunca la ejecuta.",
+      "description": "Referencia informativa. Honey Support nunca la ejecuta.",
       "properties": {
         "command": {
           "anyOf": [

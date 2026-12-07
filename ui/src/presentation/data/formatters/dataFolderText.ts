@@ -5,7 +5,7 @@ import type { SpecRow } from '@/presentation/shared/types'
 const REJECTED: Readonly<Record<string, string>> = {
   invalid_path: 'La ruta no es válida.',
   network_path_not_allowed:
-    'Honey Check no guarda en rutas de red. Elija una carpeta local.',
+    'Honey Support no guarda en rutas de red. Elija una carpeta local.',
   path_must_be_absolute: 'Escriba la ruta completa, con la letra de unidad.',
   directory_not_found: 'Esa carpeta no existe. Créela o elija otra.',
   not_writable: 'Esa carpeta no permite escribir. Elija otra.',

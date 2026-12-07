@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from test_executable import Running, assert_hardware_collection
 
-from honey_check.domain.inventory import CollectionStatus, Issue, ModuleReport, ModuleStatus
+from honey_support.domain.inventory import CollectionStatus, Issue, ModuleReport, ModuleStatus
 
 
 def document(status: ModuleStatus = ModuleStatus.OK, present: bool = True) -> Any:

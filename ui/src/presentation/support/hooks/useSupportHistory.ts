@@ -11,7 +11,7 @@ import {
 } from '@/presentation/store'
 import { useRoute } from '@/presentation/shared/navigation'
 
-/** Lo que se ejecutó (en HoneyCheck-datos\acciones) y, si la ruta lo pide, una ejecución abierta. */
+/** Lo que se ejecutó (en HoneySupport-datos\acciones) y, si la ruta lo pide, una ejecución abierta. */
 export function useSupportHistory() {
   const dispatch = useAppDispatch()
   const route = useRoute()

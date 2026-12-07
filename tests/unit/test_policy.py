@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).parents[2] / "src" / "honey_check"
+SRC = Path(__file__).parents[2] / "src" / "honey_support"
 TOOLS = Path(__file__).parents[2] / "tools"
 SOURCES = list(SRC.rglob("*.py"))
 UI_SRC = SRC.parents[1] / "ui" / "src"
@@ -46,7 +46,7 @@ def is_support(path: Path) -> bool:
 
 INVENTORY = [p for p in SOURCES if not is_support(p)]
 
-# La única excepción: relanzar Honey Check con el aviso UAC cuando el técnico lo pide.
+# La única excepción: relanzar Honey Support con el aviso UAC cuando el técnico lo pide.
 ELEVATION_ONLY = {"elevation.py"}
 
 
@@ -118,7 +118,7 @@ def test_support_commands_are_argument_lists_with_absolute_programs() -> None:
         assert not re.search(r"ctx\.command\(\s*[\"f]", code), path.name
 
 
-def test_elevation_only_relaunches_honey_check_itself() -> None:
+def test_elevation_only_relaunches_honey_support_itself() -> None:
     callers = [p.name for p in SOURCES if "launch_elevated(" in code_of(p)]
     assert sorted(callers) == ["app.py", "elevation.py"]
     app = code_of(SRC / "app.py")
@@ -170,7 +170,7 @@ def test_server_binds_only_to_loopback() -> None:
 
 
 def test_powershell_scripts_only_read() -> None:
-    from honey_check.infrastructure.windows import powershell
+    from honey_support.infrastructure.windows import powershell
 
     for script in (
         powershell._CIM_SCRIPT,
@@ -234,8 +234,8 @@ def test_registry_pol_is_only_backed_up_and_renamed_when_damaged() -> None:
 
 def test_instant_tools_have_nothing_to_review() -> None:
     """Una herramienta inmediata corre con el clic, sin revisión: nunca borra ni pide administrador."""
-    from honey_check.domain.support import Risk
-    from honey_check.infrastructure.support.tools import (
+    from honey_support.domain.support import Risk
+    from honey_support.infrastructure.support.tools import (
         cleanup,
         disk,
         network,

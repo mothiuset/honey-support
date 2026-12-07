@@ -10,18 +10,18 @@ import pytest
 
 from fakes import FakeCim, make_ports
 from fixtures.vendors import HP
-from honey_check.application.scan import ScanCoordinator
-from honey_check.application.service import InventoryService
-from honey_check.composition import default_collectors
-from honey_check.infrastructure.device_store import (
+from honey_support.application.scan import ScanCoordinator
+from honey_support.application.service import InventoryService
+from honey_support.composition import default_collectors
+from honey_support.infrastructure.device_store import (
     DeviceInventoryStore,
     InventoryNotFound,
     InventoryUnreadable,
     is_directory_writable,
 )
-from honey_check.presentation.http.app import AppCallbacks, create_app
-from honey_check.presentation.http.security import SessionGuard
-from honey_check.presentation.http.server import (
+from honey_support.presentation.http.app import AppCallbacks, create_app
+from honey_support.presentation.http.security import SessionGuard
+from honey_support.presentation.http.server import (
     LOOPBACK,
     LocalServer,
     ServerStartError,

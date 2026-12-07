@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.infrastructure.windows.crypt32 import list_certificates, signer_of
-from honey_check.infrastructure.windows.process import system32_path
-from honey_check.infrastructure.windows.wintrust import WinTrustSignatures, check_signature
+from honey_support.application.ports import CancelToken
+from honey_support.infrastructure.windows.crypt32 import list_certificates, signer_of
+from honey_support.infrastructure.windows.process import system32_path
+from honey_support.infrastructure.windows.wintrust import WinTrustSignatures, check_signature
 
 pytestmark = pytest.mark.windows_real
 
@@ -49,7 +49,7 @@ def test_tampered_copy_is_detected(tmp_path: Path) -> None:
 
 
 def test_missing_file() -> None:
-    assert check_signature("C:\\no-existe-honey-check.exe").status == "unknown_error"
+    assert check_signature("C:\\no-existe-honey-support.exe").status == "unknown_error"
 
 
 def test_batch_is_fast_and_bounded() -> None:

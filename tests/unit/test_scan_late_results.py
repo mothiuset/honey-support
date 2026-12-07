@@ -8,19 +8,19 @@ import pytest
 from pydantic import BaseModel
 
 from fakes import make_ports
-from honey_check.application.collection import CollectionContext, ModuleFailed
-from honey_check.application.ports import CollectionCancelled
-from honey_check.application.scan import ScanCoordinator
-from honey_check.domain.inventory import Inventory, ModuleStatus, TpmSection
-from honey_check.domain.observed import Observed, Reason
+from honey_support.application.collection import CollectionContext, ModuleFailed
+from honey_support.application.ports import CollectionCancelled
+from honey_support.application.scan import ScanCoordinator
+from honey_support.domain.inventory import Inventory, ModuleStatus, TpmSection
+from honey_support.domain.observed import Observed, Reason
 
 
 @pytest.mark.parametrize("outcome", ["success", "failure", "cancelled"])
 def test_abandoned_worker_cannot_change_finalized_result_before_assembly(
     monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
-    monkeypatch.setattr("honey_check.application.scan._POLL_SECONDS", 0.001)
-    monkeypatch.setattr("honey_check.application.scan._ABANDON_GRACE_SECONDS", 0.01)
+    monkeypatch.setattr("honey_support.application.scan._POLL_SECONDS", 0.001)
+    monkeypatch.setattr("honey_support.application.scan._ABANDON_GRACE_SECONDS", 0.01)
     release = threading.Event()
     worker: list[threading.Thread] = []
 

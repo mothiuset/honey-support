@@ -21,7 +21,7 @@ export function RailHeader({
           height="32"
           className={styles.logo}
         />
-        <span>Honey Check</span>
+        <span>Honey Support</span>
       </RouteLink>
       <span className={styles.current}>
         <small className={styles.group}>{module?.group}</small>

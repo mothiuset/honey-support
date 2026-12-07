@@ -38,7 +38,7 @@
 
 ## USB y ciclo de vida
 
-- Si se retira la USB, Honey Check lo detecta, conserva el análisis en memoria y ofrece otra
+- Si se retira la USB, Honey Support lo detecta, conserva el análisis en memoria y ofrece otra
   carpeta. **No se garantiza un cierre ordenado tras una extracción física**: Windows puede invalidar
   partes del ejecutable no cargadas. Lo probado es la retirada de una unidad `subst`.
 - Ese escenario puede dejar `%TEMP%\_MEI*` si el proceso muere de forma abrupta.

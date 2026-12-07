@@ -9,11 +9,11 @@ import threading
 
 import pytest
 
-from honey_check.application.ports import CancelToken, CimErrorKind, CimQuery, CollectionCancelled
-from honey_check.domain.normalize import parse_iso_datetime
-from honey_check.infrastructure.windows.powershell import PowerShell, PowerShellCim
-from honey_check.infrastructure.windows.process import ProcessRunner
-from honey_check.infrastructure.windows.wmi import CimWithFallback, WmiCim
+from honey_support.application.ports import CancelToken, CimErrorKind, CimQuery, CollectionCancelled
+from honey_support.domain.normalize import parse_iso_datetime
+from honey_support.infrastructure.windows.powershell import PowerShell, PowerShellCim
+from honey_support.infrastructure.windows.process import ProcessRunner
+from honey_support.infrastructure.windows.wmi import CimWithFallback, WmiCim
 
 pytestmark = pytest.mark.windows_real
 
@@ -59,8 +59,8 @@ def test_com_matches_powershell() -> None:
 def test_missing_class_and_namespace_are_isolated() -> None:
     results = WmiCim().query(
         [
-            CimQuery("root/cimv2", "Win32_NoExisteHoneyCheck", ("Name",)),
-            CimQuery("root/NoExisteHoneyCheck", "Win32_BIOS", ("Name",)),
+            CimQuery("root/cimv2", "Win32_NoExisteHoneySupport", ("Name",)),
+            CimQuery("root/NoExisteHoneySupport", "Win32_BIOS", ("Name",)),
             QUERIES[0],
         ],
         CancelToken(),

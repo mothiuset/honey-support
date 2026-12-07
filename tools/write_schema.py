@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from honey_check.domain.inventory import SCHEMA_VERSION, Inventory
+from honey_support.domain.inventory import SCHEMA_VERSION, Inventory
 
 
 def main() -> None:
