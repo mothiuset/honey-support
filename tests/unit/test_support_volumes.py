@@ -7,12 +7,12 @@ from typing import Any
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.context import RunContext
-from honey_check.application.support.ports import CommandOutput, SupportEnvironment
-from honey_check.domain.support import ChartKind
-from honey_check.infrastructure.support.tools import disk
-from honey_check.infrastructure.windows.volumes import Disk, Partition
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.context import RunContext
+from honey_support.application.support.ports import CommandOutput, SupportEnvironment
+from honey_support.domain.support import ChartKind
+from honey_support.infrastructure.support.tools import disk
+from honey_support.infrastructure.windows.volumes import Disk, Partition
 
 
 class _Runner:

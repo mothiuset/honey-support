@@ -45,7 +45,7 @@ export function App() {
                 className={styles.exit}
                 onClick={exit}
               >
-                Salir de Honey Check
+                Salir de Honey Support
               </Button>
             </div>
           </div>
@@ -53,7 +53,11 @@ export function App() {
         <div className={styles.workspace}>
           <Banners />
           <main id={MAIN_ID} tabIndex={-1} className={styles.main}>
-            {ready ? <CurrentPage /> : <Lede live>Cargando Honey Check.</Lede>}
+            {ready ? (
+              <CurrentPage />
+            ) : (
+              <Lede live>Cargando Honey Support.</Lede>
+            )}
           </main>
         </div>
       </div>

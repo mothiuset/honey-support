@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.application.support.engine import SupportEngine
-from honey_check.application.support.ports import SupportEnvironment
-from honey_check.domain.support import CheckStatus, Run, RunStatus
-from honey_check.infrastructure.support.tools.policies import TOOLS
+from honey_support.application.support.engine import SupportEngine
+from honey_support.application.support.ports import SupportEnvironment
+from honey_support.domain.support import CheckStatus, Run, RunStatus
+from honey_support.infrastructure.support.tools.policies import TOOLS
 from simulated_windows import SimulatedDomain, policy_event
 
 

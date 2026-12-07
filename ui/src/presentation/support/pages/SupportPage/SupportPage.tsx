@@ -29,7 +29,7 @@ export function SupportPage() {
         <>
           <h1>Soporte</h1>
           <Notice tone="bad">
-            <p>Esta herramienta no existe en esta versión de Honey Check.</p>
+            <p>Esta herramienta no existe en esta versión de Honey Support.</p>
             <RouteLink href={`#${SUPPORT_VIEW}`}>Ver todas</RouteLink>
           </Notice>
         </>

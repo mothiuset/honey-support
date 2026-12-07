@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-TARGET = Path(__file__).parents[1] / "src" / "honey_check" / "presentation" / "web" / "icon.ico"
+TARGET = Path(__file__).parents[1] / "src" / "honey_support" / "presentation" / "web" / "icon.ico"
 
 
 def draw(size: int) -> Image.Image:

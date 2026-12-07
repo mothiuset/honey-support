@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   base: '/',
   build: {
-    outDir: '../src/honey_check/presentation/web/dist',
+    outDir: '../src/honey_support/presentation/web/dist',
     emptyOutDir: true,
     assetsDir: 'assets',
     // Sin el polyfill de modulepreload, que inyecta un script en línea prohibido por la CSP.
@@ -16,7 +16,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
   },
   server: {
-    // Desarrollo: la API real corre en Honey Check (python -m honey_check).
-    proxy: { '/api': process.env.HONEY_CHECK_API ?? 'http://127.0.0.1:8765' },
+    // Desarrollo: la API real corre en Honey Support (python -m honey_support).
+    proxy: {
+      '/api':
+        process.env.HONEY_SUPPORT_API ??
+        process.env.HONEY_CHECK_API ??
+        'http://127.0.0.1:8765',
+    },
   },
 })

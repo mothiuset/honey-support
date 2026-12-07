@@ -12,16 +12,16 @@ import time
 
 import pytest
 
-from honey_check.presentation.tray import TrayActions, TrayIcon
+from honey_support.presentation.tray import TrayActions, TrayIcon
 
 pytestmark = pytest.mark.windows_real
 
 EXPECTED_MENU = [
-    "Abrir Honey Check",
+    "Abrir Honey Support",
     "Analizar equipo",
     "Abrir la carpeta de inventarios",
     "Estado del servicio",
-    "Salir de Honey Check",
+    "Salir de Honey Support",
 ]
 
 
@@ -82,16 +82,16 @@ class TestRealTray:
 
     def test_open_is_the_default_action(self, tray) -> None:
         _, default = tray[0].menu_snapshot()
-        assert default == "Abrir Honey Check"
+        assert default == "Abrir Honey Support"
 
     @pytest.mark.parametrize(
         ("label", "expected"),
         [
-            ("Abrir Honey Check", "open"),
+            ("Abrir Honey Support", "open"),
             ("Analizar equipo", "scan"),
             ("Abrir la carpeta de inventarios", "folder"),
             ("Estado del servicio", "status"),
-            ("Salir de Honey Check", "exit"),
+            ("Salir de Honey Support", "exit"),
         ],
     )
     def test_each_option_runs_its_action(self, tray, label: str, expected: str) -> None:
@@ -109,7 +109,7 @@ class TestRealTray:
         assert thread.is_alive()
 
     def test_notification_does_not_fail(self, tray) -> None:
-        tray[0].notify("Notificación de prueba de Honey Check " + "x" * 400)
+        tray[0].notify("Notificación de prueba de Honey Support " + "x" * 400)
 
     def test_stop_ends_the_message_loop_and_removes_the_icon(self, tray) -> None:
         icon, _, thread, result = tray

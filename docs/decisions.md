@@ -8,7 +8,7 @@ Vigentes salvo las marcadas **(reemplazada)**, que se conservan para saber por q
 validación tipada y esquema JSON desde los modelos, y acceso a Registro y API nativas sin
 dependencias compiladas propias. **Alternativas:** Go o .NET darían un ejecutable menor, pero
 habría que construir a mano la validación y el esquema que Pydantic ofrece. **Coste:** una carpeta
-de unos 25 MB (`HoneyCheck.exe` y `componentes\`); ver «Interfaz dentro del ejecutable».
+de unos 25 MB (`HoneySupport.exe` y `componentes\`); ver «Interfaz dentro del ejecutable».
 
 ## Starlette en lugar de FastAPI
 
@@ -81,14 +81,14 @@ Enumerarlo dispara verificaciones y reparaciones de todos los paquetes MSI.
 
 **Reemplazada.** La primera interfaz eran tres archivos sin compilar. Hoy es React 18 con
 TypeScript estricto, Redux Toolkit y CSS Modules, compilada con Vite y empaquetada dentro del
-`.exe` ([arquitectura](architecture.md); diseño en `.agents/skills/honey-check-ui`). Siguen
+`.exe` ([arquitectura](architecture.md); diseño en `.agents/skills/honey-support-ui`). Siguen
 vigentes la CSP estricta, nada de `innerHTML` y las fuentes del sistema (Bahnschrift, Segoe UI).
 
 ## Interfaz dentro del ejecutable
 
 Un `.exe` único se descomprime en `%TEMP%` en cada arranque y los antivirus lo miran peor, así que
 el programa sigue siendo una carpeta. Pero el técnico actualiza con frecuencia: el código y la
-interfaz (1 MB) van dentro de `HoneyCheck.exe`, y `componentes\`, que casi nunca cambia, lleva una
+interfaz (1 MB) van dentro de `HoneySupport.exe`, y `componentes\`, que casi nunca cambia, lleva una
 huella. Actualizar es reemplazar un archivo de unos 6 MB. Una huella distinta se detiene con un
 aviso en lugar de fallar a medias. La actualización la hace el técnico; la aplicación sigue sin
 llamadas salientes.
@@ -102,7 +102,7 @@ confirmación. El plan sigue sellado por dentro; los comandos quedan plegados.
 
 ## Administrador por acción, no por sesión
 
-Relanzar todo Honey Check como administrador perdía la pantalla en curso y obligaba a repetir los
+Relanzar todo Honey Support como administrador perdía la pantalla en curso y obligaba a repetir los
 pasos. Un proceso elevado de una sola acción, con el aviso UAC, conserva la sesión del técnico y
 su contexto. Ver [seguridad](security.md#permisos).
 
@@ -132,7 +132,7 @@ no cuenta como validación real ([pruebas](testing.md)).
 ## Versiones de cada consulta
 
 Un análisis largo se perdía al cambiar de pantalla y había que repetirlo. Cada ejecución se guarda
-comprimida en `HoneyCheck-datos\acciones`, con una línea de resumen en `indice.jsonl` para listar
+comprimida en `HoneySupport-datos\acciones`, con una línea de resumen en `indice.jsonl` para listar
 versiones sin abrirlas. Al volver a una consulta se muestra lo que sigue en curso o su último
 resultado, con sus versiones, «Actualizar» y qué cambió respecto de la anterior con los mismos
 datos. Solo «Actualizar» la repite. Un cambio no se muestra de nuevo al volver: se revisa otra vez,
@@ -141,10 +141,10 @@ porque el equipo pudo cambiar desde entonces.
 ## Publicar desde el equipo del desarrollador
 
 GitHub Actions en un repositorio privado consume minutos pagos, y no se van a pagar. `compilar.cmd`
-compila para este equipo y deja solo la compilación nueva en `dist\HoneyCheck` (conserva
-`HoneyCheck-datos`; una compilación a la vez y nada se toca con la app abierta, ver
+compila para este equipo y deja solo la compilación nueva en `dist\HoneySupport` (conserva
+`HoneySupport-datos`; una compilación a la vez y nada se toca con la app abierta, ver
 [compilación](build.md)). `tools/publish.py` compila, prueba el `.exe` y reemplaza los archivos de la
-versión `honey-check-latest`. El workflow queda solo para lanzarlo a mano. La descarga es la
+versión `honey-support-latest`. El workflow queda solo para lanzarlo a mano. La descarga es la
 última compilación **publicada**, no el último commit, y el README lo dice: el técnico usó varias
 veces una descarga vieja creyéndola nueva.
 
@@ -201,7 +201,7 @@ paquete) y cuenta los instalados después del análisis. Además, una consulta p
 huella barata del estado que leyó (`SupportTool.state`: programas registrados, espacio libre con
 1 GiB de tolerancia). Mientras su resultado está a la vista, la interfaz pregunta cada 8 s y al
 volver a la ventana si cambió (`GET /api/support/runs/<id>/changed`), aunque el cambio se haya hecho
-fuera de Honey Check, y ofrece «Actualizar».
+fuera de Honey Support, y ofrece «Actualizar».
 
 ## Almacenamiento: resumen aquí, detalle en Espacio en disco
 
@@ -240,3 +240,36 @@ con el navegador como dueño, lo trae al frente y devuelve la ruta elegida. Un p
 `browse` («folder» o «file» y su filtro) muestra «Elegir…» junto a su campo; la marca la
 interpreta la presentación (`formatters/browse.ts`), el dominio de la interfaz no la modela.
 
+
+## Honey Support: otro nombre, los mismos datos
+
+El producto se llamaba Honey Check. Cambian el ejecutable (`HoneySupport.exe`), la carpeta
+portable, el paquete Python (`honey_support`), la interfaz, las variables de entorno
+(`HONEY_SUPPORT_*`) y la descarga (`honey-support-latest`). No cambia lo que ya está escrito en
+disco ni lo que otro ejecutable tiene que poder leer:
+
+- **Carpeta de datos.** Una `HoneyCheck-datos` existente se usa donde está
+  (`application/ports.data_directory`). Renombrarla fallaría con la app vieja abierta y dejaría a un
+  `HoneyCheck.exe` de la misma USB sin sus datos; copiarla duplicaría inventarios y respaldos. Con
+  las dos carpetas presentes gana la nueva y la antigua no se toca.
+- **Identificadores de formato.** `honey-check.inventory`, `honey-check.index` y el prefijo
+  `honey-check_` de los identificadores de inventario son contrato, no marca: el ejecutable anterior
+  valida esos nombres, y con otros dejaría de ver los inventarios que escribe el nuevo en la carpeta
+  compartida. Cambiarlos exigiría una versión del esquema y una migración.
+- **Instancia única.** Honey Support toma también el mutex `Local\HoneyCheck-Instance` y vigila su
+  evento: un `HoneyCheck.exe` abierto después trae al frente Honey Support, y si el viejo ya estaba
+  abierto el nuevo avisa y no arranca encima de los mismos datos.
+- **Compilación y descarga.** La primera compilación renombra `dist\HoneyCheck` a
+  `dist\HoneySupport` con su carpeta de datos dentro. `publish.py` crea `honey-support-latest` y no
+  toca `honey-check-latest`, cuyos archivos quedan para quien tenga esa versión.
+- Las variables `HONEY_CHECK_EXE`, `HONEY_CHECK_SCREENSHOTS` y `HONEY_CHECK_API` se siguen
+  aceptando como respaldo de las nuevas.
+- El logo conserva las celdas, los colores, los degradados y la tipografía: el nombre se regeneró
+  con los mismos contornos de Fredoka SemiBold a 60 px; «Honey» quedó byte a byte igual.
+
+## Finales de línea fijos y Prettier dentro de `ui/`
+
+`.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon
+quedaba en CRLF y `npm run format:check` fallaba en todos los archivos. La configuración de
+Prettier vivía en `../../../prettier.config.mjs`, fuera del repositorio (monorepo anterior); ahora
+está en `ui/prettier.config.mjs` con el mismo estilo. Un clon independiente compila sin nada más.

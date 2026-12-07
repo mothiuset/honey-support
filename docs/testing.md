@@ -1,7 +1,7 @@
 # Pruebas y compatibilidad
 
 Este documento separa lo simulado de lo ejecutado de verdad. **Que una marca aparezca en las
-pruebas con mocks no significa que Honey Check se haya probado en un equipo de esa marca.**
+pruebas con mocks no significa que Honey Support se haya probado en un equipo de esa marca.**
 
 ## Tipos de prueba
 
@@ -58,6 +58,8 @@ pruebas con mocks no significa que Honey Check se haya probado en un equipo de e
 | Registro: escribir, exportar, borrar con respaldo; rechazo de directivas | `test_support_real` | Real, sobre una clave de HKCU creada por la prueba |
 | Credencial: listar sin secreto y eliminar | `test_support_real` | Real, sobre una credencial ficticia creada por la prueba |
 | Proceso con pasos automáticos y manual | `test_support_real` | Real |
+| Cambio de nombre: `HoneyCheck-datos` se usa donde está, gana la nueva si hay dos, nada se crea al resolver | `test_data_directory` | Disco real (carpeta temporal) |
+| Cambio de nombre: un HoneyCheck.exe abierto después activa Honey Support; Honey Support no arranca sobre uno abierto | `test_lifecycle_real` | Mutex y eventos reales con nombres de prueba (no el `HoneyCheck.exe` publicado) |
 
 ## Dónde se ejecutó de verdad
 
@@ -107,7 +109,7 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] Quitar Office real (Click-to-Run con ODT y sin ella; MSI)
 - [ ] Impresora de red real: SNMP, página de prueba, agregar por IP y vaciar cola
 - [ ] Certificados reales de token (Andes, Certicámara, GSE): listar, exportar e instalar raíz
-- [ ] Procesos de instalación con instaladores reales en `HoneyCheck-datos\instaladores`
+- [ ] Procesos de instalación con instaladores reales en `HoneySupport-datos\instaladores`
 - [ ] Quitar restos de periféricos real (`pnputil /remove-device` y respaldo de un oem*.inf)
   y restaurarlos; solo se probó la agrupación y la lectura del árbol en este equipo y el
   quitado en la simulación
@@ -115,5 +117,8 @@ Sin evidencia todavía, por falta de equipos. Son necesarias antes de declarar e
 - [ ] Instalar controladores desde una carpeta en un equipo recién formateado (con aparatos sin
   controlador); se probó la lectura y el cruce en este equipo y la instalación en la simulación
 - [ ] Quitar y reparar un controlador real (solo simulación)
+- [ ] USB real con `HoneyCheck\HoneyCheck-datos` de una compilación anterior: abrir
+      `HoneySupport.exe` en esa carpeta y ver inventarios, historial y procesos; abrir el
+      `HoneyCheck.exe` publicado con Honey Support abierto, y al revés
 
 Marque cada casilla solo con evidencia real, sin incluir datos del equipo en el repositorio.

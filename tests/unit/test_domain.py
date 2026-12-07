@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
-from honey_check.domain.classification import (
+from honey_support.domain.classification import (
     DeviceType,
     DiskBus,
     DiskKind,
@@ -18,15 +18,15 @@ from honey_check.domain.classification import (
     pnp_says_usb,
     windows_generation,
 )
-from honey_check.domain.inventory import PathEvidence, PathState
-from honey_check.domain.migrations import UnsupportedSchemaError, upgrade
-from honey_check.domain.naming import inventory_stem, is_valid_inventory_id, safe_hostname
-from honey_check.domain.normalize import (
+from honey_support.domain.inventory import PathEvidence, PathState
+from honey_support.domain.migrations import UnsupportedSchemaError, upgrade
+from honey_support.domain.naming import inventory_stem, is_valid_inventory_id, safe_hostname
+from honey_support.domain.normalize import (
     observed_positive_int,
     observed_text,
     parse_yyyymmdd,
 )
-from honey_check.domain.observed import Confidence, Observed, Reason
+from honey_support.domain.observed import Confidence, Observed, Reason
 
 
 class TestObserved:
@@ -261,8 +261,8 @@ class TestSchemaUpgrade:
             upgrade(document)
 
     def test_applies_migration_chain(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from honey_check.domain import migrations
-        from honey_check.domain.inventory import SCHEMA_VERSION
+        from honey_support.domain import migrations
+        from honey_support.domain.inventory import SCHEMA_VERSION
 
         def step(document: dict) -> dict:  # type: ignore[type-arg]
             return {

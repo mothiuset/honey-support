@@ -8,11 +8,11 @@ from pydantic import BaseModel
 
 from fakes import FakeAppx, FakeCim, FakeRegistry, make_ports
 from fixtures.vendors import ACER, HP
-from honey_check.application.ports import RegistryHive, RegistryView
-from honey_check.application.scan import ScanCoordinator
-from honey_check.composition import default_collectors
-from honey_check.domain.compare import RowState, compare_inventories
-from honey_check.domain.inventory import Inventory
+from honey_support.application.ports import RegistryHive, RegistryView
+from honey_support.application.scan import ScanCoordinator
+from honey_support.composition import default_collectors
+from honey_support.domain.compare import RowState, compare_inventories
+from honey_support.domain.inventory import Inventory
 
 UNINSTALL = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"
 

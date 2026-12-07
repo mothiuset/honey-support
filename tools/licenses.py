@@ -122,7 +122,7 @@ def policy_violations(packages: list[Package]) -> list[str]:
 
 
 def write_notices(target: Path, packages: list[Package]) -> None:
-    sections = ["Software de terceros incluido en HoneyCheck.exe", ""]
+    sections = ["Software de terceros incluido en HoneySupport.exe", ""]
     sections += [f"- {p.name} {p.version}: {p.license}" for p in packages]
     sections += [
         "- Python: PSF-2.0",

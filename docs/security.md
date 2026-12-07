@@ -1,15 +1,15 @@
 # Seguridad y permisos
 
-## Lo que Honey Check hace en el equipo
+## Lo que Honey Support hace en el equipo
 
 | Acción | Detalle |
 | --- | --- |
 | Lee | WMI/CIM, Registro (`KEY_READ`), cabeceras y versión de ejecutables, manifiestos de paquetes |
 | Ejecuta | Para el inventario, WMI por COM y `powershell.exe` de System32 solo con scripts de lectura. Para el soporte, herramientas de System32 (`sc`, `reg`, `certutil`, `msiexec`, `ipconfig`, `w32tm`, `DISM`…) con ruta completa y argumentos como lista, nunca a través de un shell |
-| Escribe | `HoneyCheck-datos\` junto al ejecutable (inventarios, iconos, `logs\`), o en la carpeta que el técnico elija |
-| Mueve | Lo que el técnico elimina desde la interfaz va a `HoneyCheck-datos\papelera\`, con su ruta original; nada se borra del disco |
+| Escribe | `HoneySupport-datos\` junto al ejecutable (inventarios, iconos, `logs\`), o en la carpeta que el técnico elija |
+| Mueve | Lo que el técnico elimina desde la interfaz va a `HoneySupport-datos\papelera\`, con su ruta original; nada se borra del disco |
 | No escribe en el equipo | Corre desde su carpeta (sin extraerse en `%TEMP%`); logs, relevo de elevación y
-perfil del navegador viven en `HoneyCheck-datos` |
+perfil del navegador viven en `HoneySupport-datos` |
 | Escucha | `127.0.0.1` en un puerto que asigna Windows |
 
 El análisis no cambia nada del equipo. Los cambios solo ocurren desde **Soporte**, una herramienta
@@ -33,9 +33,9 @@ Cada herramienta declara su riesgo (consulta, cambio o destructiva) y si requier
    una sola vez: lo que se confirma es exactamente lo que se hace.
 2. **Confirmación.** Un cambio o una acción destructiva se rechaza sin confirmación explícita. Si
    la revisión dice que hace falta administrador, Windows lo pide al ejecutar (ver
-   [Permisos](#permisos)); Honey Check no se reinicia.
+   [Permisos](#permisos)); Honey Support no se reinicia.
 3. **Respaldo.** Las claves del Registro se exportan a `.reg`, los certificados a `.cer` y los
-   servicios eliminados a `.reg` en `HoneyCheck-datos\respaldos`. Los archivos van a la Papelera de
+   servicios eliminados a `.reg` en `HoneySupport-datos\respaldos`. Los archivos van a la Papelera de
    reciclaje. Las contraseñas no se pueden respaldar y el plan lo advierte.
 4. **Alternativas.** Cada paso prueba una vía y, si falla, la siguiente: API de Windows, luego el
    comando del sistema, luego WMI o PowerShell. El registro de la ejecución dice cuál funcionó.
@@ -50,7 +50,7 @@ Cada herramienta declara su riesgo (consulta, cambio o destructiva) y si requier
    `0x78`, acceso denegado) se distinguen de los de Win32 con el mismo número.
 6. **Verificación. Al terminar se comprueba el efecto: la clave ya no existe, el servicio quedó
    en el estado pedido, el programa ya no está registrado o la directiva se aplicó.
-7. **Registro.** Cada ejecución queda en `HoneyCheck-datos\acciones` con sus parámetros, comandos,
+7. **Registro.** Cada ejecución queda en `HoneySupport-datos\acciones` con sus parámetros, comandos,
    salida y resultado, comprimida (`.json.gz`); `indice.jsonl` guarda el resumen de cada una para
    listar versiones sin abrirlas. Los parámetros secretos (contraseña de un `.pfx`) se usan y se descartan:
    no llegan al plan, al registro ni a la interfaz.
@@ -67,28 +67,29 @@ Límites que ninguna herramienta cruza:
   `test_policy.py` lo exige.
 - Carpetas del sistema (Windows, Program Files, la raíz del disco, el perfil completo) no se
   envían a la Papelera.
-- Los instaladores de un proceso solo se toman de `HoneyCheck-datos\instaladores`.
+- Los instaladores de un proceso solo se toman de `HoneySupport-datos\instaladores`.
 - SNMP hacia impresoras y las consultas al controlador de dominio solo van a la dirección que el
   técnico indica o al dominio del equipo.
 
 ## Datos de ejecución
 
-Todo lo que Honey Check genera queda en su carpeta de datos (`HoneyCheck-datos`), normalmente en la
+Todo lo que Honey Support genera queda en su carpeta de datos (`HoneySupport-datos`) (o en la
+`HoneyCheck-datos` de una versión anterior, que se usa donde está), normalmente en la
 USB: inventarios, iconos, logs, el relevo de la elevación y el perfil de la ventana de Edge. La
 interfaz se abre en una ventana de Edge con ese perfil para que la sesión, que contiene datos del
-equipo, no se mezcle con el perfil personal del usuario; Honey Check la cierra al salir. Si la
+equipo, no se mezcle con el perfil personal del usuario; Honey Support la cierra al salir. Si la
 carpeta no permite escribir, los logs quedan solo en memoria.
 
 Windows sí registra por su cuenta la ejecución de cualquier programa (Prefetch, Amcache, registros
 de eventos si hay auditoría, historial del antivirus) y el historial de iconos de la bandeja.
-Honey Check no modifica ni borra esos registros del sistema.
+Honey Support no modifica ni borra esos registros del sistema.
 
 ## Permisos
 
 Arranca con los permisos del usuario: su manifiesto no pide elevación.
 
-**Una acción de soporte que necesita administrador** corre en un proceso aparte: Honey Check lanza
-`HoneyCheck.exe --support-worker` con el aviso de Control de cuentas, y la instancia del técnico
+**Una acción de soporte que necesita administrador** corre en un proceso aparte: Honey Support lanza
+`HoneySupport.exe --support-worker` con el aviso de Control de cuentas, y la instancia del técnico
 sigue sin elevar.
 
 - La instancia abre una tubería con nombre aleatorio y le pasa al proceso elevado su nombre y una
@@ -103,13 +104,13 @@ sigue sin elevar.
   AppData y el Escritorio son los del técnico, no los del administrador.
 - Si el aviso se cancela, la acción termina como cancelada y no cambia nada.
 
-**Ejecutar como administrador** (barra de estado) relanza todo Honey Check con el aviso de Control
+**Ejecutar como administrador** (barra de estado) relanza todo Honey Support con el aviso de Control
 de cuentas, para el inventario completo (TPM, BitLocker):
 
-- Windows pide las credenciales en su propio diálogo; Honey Check nunca las ve ni las guarda.
+- Windows pide las credenciales en su propio diálogo; Honey Support nunca las ve ni las guarda.
 - La instancia actual cede su turno de instancia única, espera la entrada de la nueva y abre el
   navegador sin elevar. Si el aviso se cancela, todo sigue como estaba.
-- La sesión elevada dura hasta cerrar Honey Check; al volver a abrirlo se arranca sin elevar.
+- La sesión elevada dura hasta cerrar Honey Support; al volver a abrirlo se arranca sin elevar.
 - `test_policy.py` solo admite `runas`/`ShellExecute` en `elevation.py`, y solo para lanzar el
   propio ejecutable.
 
@@ -124,7 +125,7 @@ Sin administrador, lo siguiente queda como desconocido con motivo `access_denied
 
 ## Controles corporativos
 
-Honey Check no intenta eludir AppLocker, WDAC ni Constrained Language:
+Honey Support no intenta eludir AppLocker, WDAC ni Constrained Language:
 
 - No usa `-EncodedCommand`, `-ExecutionPolicy` ni rutas alternativas de PowerShell.
 - WMI se consulta por COM sin PowerShell; si una consulta falla por COM se repite por PowerShell,
@@ -157,7 +158,7 @@ a localhost.
 | Otro proceso en ese puerto | El navegador se abre tras comprobar el identificador de esta instancia |
 
 La exportación alternativa solo acepta una carpeta local existente con escritura comprobada; el
-nombre del archivo lo decide Honey Check.
+nombre del archivo lo decide Honey Support.
 
 **Riesgo residual:** otro programa del mismo usuario puede leer los mismos archivos, inspeccionar
 procesos o conectarse al puerto, aunque sin cookie no accede a la API. El límite de confianza es la

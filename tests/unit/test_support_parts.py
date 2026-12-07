@@ -7,17 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.params import validate
-from honey_check.application.support.procedures import ProcedureNotFound, ProcedureService
-from honey_check.composition import support_tools
-from honey_check.domain.procedures import TEMPLATES, ProcedureStep, StepKind, StepState
-from honey_check.domain.support import Risk
-from honey_check.infrastructure.support import snmp
-from honey_check.infrastructure.support.filesystem import is_folder, iter_files
-from honey_check.infrastructure.support.procedure_store import FileProcedureStore
-from honey_check.infrastructure.support.tools.registry import is_policy, split
-from honey_check.infrastructure.support.winops import split_command_line
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.params import validate
+from honey_support.application.support.procedures import ProcedureNotFound, ProcedureService
+from honey_support.composition import support_tools
+from honey_support.domain.procedures import TEMPLATES, ProcedureStep, StepKind, StepState
+from honey_support.domain.support import Risk
+from honey_support.infrastructure.support import snmp
+from honey_support.infrastructure.support.filesystem import is_folder, iter_files
+from honey_support.infrastructure.support.procedure_store import FileProcedureStore
+from honey_support.infrastructure.support.tools.registry import is_policy, split
+from honey_support.infrastructure.support.winops import split_command_line
 
 
 class Ctx:

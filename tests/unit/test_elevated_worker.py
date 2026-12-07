@@ -11,19 +11,19 @@ from typing import Any
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.engine import SupportEngine
-from honey_check.application.support.ports import (
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.engine import SupportEngine
+from honey_support.application.support.ports import (
     CommandOutput,
     SupportEnvironment,
     ToolContext,
     UserSession,
 )
-from honey_check.domain.inventory import Inventory
-from honey_check.domain.support import Risk, Run, RunStatus, ToolResult
-from honey_check.infrastructure.support import elevated
-from honey_check.infrastructure.support.base import SupportTool, check, secret, step, tool
-from honey_check.infrastructure.windows.elevation import ElevationCancelled
+from honey_support.domain.inventory import Inventory
+from honey_support.domain.support import Risk, Run, RunStatus, ToolResult
+from honey_support.infrastructure.support import elevated
+from honey_support.infrastructure.support.base import SupportTool, check, secret, step, tool
+from honey_support.infrastructure.windows.elevation import ElevationCancelled
 
 
 class FakeRunner:

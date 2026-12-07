@@ -9,14 +9,14 @@ from types import SimpleNamespace
 from typing import Any
 
 from fixtures.devices import all_nodes
-from honey_check.domain.inventory import (
+from honey_support.domain.inventory import (
     DisconnectedState,
     PeripheralCategory,
     PeripheralConnection,
     PeripheralFunction,
 )
-from honey_check.domain.peripherals import group_devices
-from honey_check.infrastructure.collectors.peripherals import PeripheralsCollector
+from honey_support.domain.peripherals import group_devices
+from honey_support.infrastructure.collectors.peripherals import PeripheralsCollector
 
 
 def by_name(present: bool) -> dict[str, Any]:

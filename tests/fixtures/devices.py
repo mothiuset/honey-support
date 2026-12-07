@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from honey_check.domain.peripherals import COMPUTER_CONTAINER, DeviceNode
+from honey_support.domain.peripherals import COMPUTER_CONTAINER, DeviceNode
 
 KB = "AAAAAAAA-0000-0000-0000-000000000001"
 RX = "AAAAAAAA-0000-0000-0000-000000000002"

@@ -1,6 +1,6 @@
 """Prueba de caja negra del .exe construido, copiado a una carpeta que simula una USB.
 
-Requiere `HONEY_CHECK_EXE` con la ruta del ejecutable; sin ella estas pruebas se omiten.
+Requiere `HONEY_SUPPORT_EXE` con la ruta del ejecutable; sin ella estas pruebas se omiten.
 Consulta el Windows real del equipo, así que los inventarios que genera son datos reales: se
 escriben en una carpeta temporal, nunca en el repositorio, y aquí no se fijan valores concretos.
 """
@@ -25,12 +25,13 @@ from typing import Any
 
 import pytest
 
-from honey_check.domain.inventory import CollectionStatus, Inventory, ModuleStatus
-from honey_check.domain.migrations import load_document
+from honey_support.domain.inventory import CollectionStatus, Inventory, ModuleStatus
+from honey_support.domain.migrations import load_document
 
 pytestmark = pytest.mark.packaging
 
-EXE_ENV = os.environ.get("HONEY_CHECK_EXE")
+# HONEY_CHECK_EXE: nombre anterior, aceptado para no romper entornos existentes.
+EXE_ENV = os.environ.get("HONEY_SUPPORT_EXE") or os.environ.get("HONEY_CHECK_EXE")
 SCAN_TIMEOUT_S = 420.0
 STARTUP_TIMEOUT_S = 90.0
 
@@ -38,7 +39,7 @@ STARTUP_TIMEOUT_S = 90.0
 @pytest.fixture(scope="module")
 def built_exe() -> Path:
     if not EXE_ENV:
-        pytest.skip("HONEY_CHECK_EXE no está definido")
+        pytest.skip("HONEY_SUPPORT_EXE no está definido")
     path = Path(EXE_ENV)
     assert path.is_file(), path
     return path
@@ -59,7 +60,7 @@ class Running:
         request = urllib.request.Request(f"{self.base}{path}", data=data, method=method)
         if method != "GET":
             request.add_header("Origin", self.base)
-            request.add_header("X-Honey-Check-CSRF", self.csrf)
+            request.add_header("X-Honey-Support-CSRF", self.csrf)
             request.add_header("Content-Length", str(len(data or b"")))
             if data:
                 request.add_header("Content-Type", "application/json")
@@ -138,8 +139,12 @@ def running(
     # Ruta con espacios y acentos, como puede ocurrir en una USB real.
     folder = exe_copy_root_module / "Técnico USB Ñ"
     # La carpeta portable completa: el ejecutable y sus componentes, como queda en la USB.
-    shutil.copytree(built_exe.parent, folder, ignore=shutil.ignore_patterns("HoneyCheck-datos"))
-    exe = folder / "HoneyCheck.exe"
+    shutil.copytree(
+        built_exe.parent,
+        folder,
+        ignore=shutil.ignore_patterns("HoneySupport-datos", "HoneyCheck-datos"),
+    )
+    exe = folder / "HoneySupport.exe"
     status_file = tmp_path_factory.mktemp("estado") / "estado.json"
     temp_dir = tmp_path_factory.mktemp("temporales")
     process = launch(exe, folder, status_file, temp_dir)
@@ -185,9 +190,9 @@ def assert_hardware_collection(inventory: Inventory) -> None:
 
 class TestBundle:
     def test_size_is_reasonable(self, built_exe: Path) -> None:
-        # HoneyCheck-datos no es parte de la compilación: build.py lo conserva con lo que el
+        # HoneySupport-datos no es parte de la compilación: build.py lo conserva con lo que el
         # técnico usó (perfil del navegador incluido) y no viaja en el zip publicado.
-        data = built_exe.parent / "HoneyCheck-datos"
+        data = built_exe.parent / "HoneySupport-datos"
         total = sum(
             path.stat().st_size
             for path in built_exe.parent.rglob("*")
@@ -205,7 +210,7 @@ class TestBundle:
         ):
             assert (folder / name).exists(), name
         listed = (folder / "SHA256SUMS.txt").read_text(encoding="utf-8")
-        assert "HoneyCheck.exe" in listed
+        assert "HoneySupport.exe" in listed
         assert "componentes/" in listed
 
     def test_notices_are_published_next_to_the_executable(self, built_exe: Path) -> None:
@@ -218,9 +223,9 @@ class TestBundle:
         assert "opentelemetry" not in text
 
     def test_interface_travels_inside_the_executable(self, built_exe: Path) -> None:
-        # Una actualización normal reemplaza solo HoneyCheck.exe: la interfaz no está en componentes.
+        # Una actualización normal reemplaza solo HoneySupport.exe: la interfaz no está en componentes.
         components = built_exe.parent / "componentes"
-        assert not (components / "honey_check" / "presentation" / "web" / "dist").exists()
+        assert not (components / "honey_support" / "presentation" / "web" / "dist").exists()
         manifest = json.loads((built_exe.parent / "build-manifest.json").read_text("utf-8"))
         marker = components / "huella-componentes.txt"
         assert marker.read_text(encoding="utf-8").strip() == manifest["componentsFingerprint"]
@@ -228,11 +233,15 @@ class TestBundle:
     def test_refuses_components_of_another_build(
         self, built_exe: Path, tmp_path: Path, exe_copy_root: Path
     ) -> None:
-        folder = exe_copy_root / "HoneyCheck"
-        shutil.copytree(built_exe.parent, folder, ignore=shutil.ignore_patterns("HoneyCheck-datos"))
+        folder = exe_copy_root / "HoneySupport"
+        shutil.copytree(
+            built_exe.parent,
+            folder,
+            ignore=shutil.ignore_patterns("HoneySupport-datos", "HoneyCheck-datos"),
+        )
         (folder / "componentes" / "huella-componentes.txt").write_text("otra", encoding="utf-8")
         status_file = tmp_path / "estado.json"
-        process = launch(folder / "HoneyCheck.exe", folder, status_file, tmp_path)
+        process = launch(folder / "HoneySupport.exe", folder, status_file, tmp_path)
         try:
             assert process.wait(60) == 3
         finally:
@@ -240,7 +249,7 @@ class TestBundle:
         assert json.loads(status_file.read_text(encoding="utf-8")) == {
             "error": "components_mismatch"
         }
-        assert not (folder / "HoneyCheck-datos").exists()
+        assert not (folder / "HoneySupport-datos").exists()
 
     def test_starts_without_elevation_manifest(self, built_exe: Path) -> None:
         content = built_exe.read_bytes()
@@ -252,7 +261,7 @@ class TestRunningExecutable:
     def test_interface_resources_are_bundled(self, running: Running) -> None:
         status, page = running.request("/")
         assert status == 200
-        assert b"Honey Check" in page
+        assert b"Honey Support" in page
         assets = re.findall(rb'(?:src|href)="(/assets/[^"]+)"', page)
         assert any(path.endswith(b".js") for path in assets)
         assert any(path.endswith(b".css") for path in assets)
@@ -283,7 +292,7 @@ class TestRunningExecutable:
         self, running: Running, built_exe: Path, tmp_path: Path
     ) -> None:
         status_file = tmp_path / "segundo.json"
-        second = launch(running.folder / "HoneyCheck.exe", running.folder, status_file, tmp_path)
+        second = launch(running.folder / "HoneySupport.exe", running.folder, status_file, tmp_path)
         assert second.wait(60) == 0
         assert not status_file.exists()
 
@@ -297,7 +306,7 @@ class TestRunningExecutable:
                 break
             time.sleep(1)
         assert current["scan"]["state"] == "finished", current["scan"]
-        data = running.folder / "HoneyCheck-datos"
+        data = running.folder / "HoneySupport-datos"
         files = list(data.glob("equipos/*/inventarios/v*.json"))
         assert len(files) == 1
         inventory = load_document(json.loads(files[0].read_text(encoding="utf-8")))
@@ -311,7 +320,7 @@ class TestRunningExecutable:
         assert_hardware_collection(inventory)
         # Ningún archivo temporal queda en la carpeta de datos.
         assert not list(data.rglob("*.tmp"))
-        assert (data / "logs" / "honey-check.log").is_file()
+        assert (data / "logs" / "honey-support.log").is_file()
 
     def test_clean_exit_releases_port_and_files(self, running: Running) -> None:
         status, _ = running.request("/api/exit", "POST")
@@ -329,7 +338,7 @@ class TestRunningExecutable:
         assert (renamed / "componentes").is_dir()
         # Salir también libera la instancia única.
         status_file = renamed.parent / "tercero.json"
-        third = launch(renamed / "HoneyCheck.exe", renamed, status_file, running.temp_dir)
+        third = launch(renamed / "HoneySupport.exe", renamed, status_file, running.temp_dir)
         try:
             info = wait_for_file(status_file, third)
             base = f"http://127.0.0.1:{info['port']}"
@@ -348,3 +357,42 @@ class TestRunningExecutable:
             assert third.wait(45) == 0
         finally:
             kill_tree(third)
+
+
+class TestLegacyDataFolder:
+    """Una USB que ya tenía Honey Check: el .exe nuevo usa su HoneyCheck-datos donde está."""
+
+    def test_uses_existing_honey_check_data_in_place(
+        self, built_exe: Path, tmp_path: Path, exe_copy_root: Path
+    ) -> None:
+        folder = exe_copy_root / "HoneyCheck"
+        shutil.copytree(
+            built_exe.parent,
+            folder,
+            ignore=shutil.ignore_patterns("HoneySupport-datos", "HoneyCheck-datos"),
+        )
+        legacy = folder / "HoneyCheck-datos"
+        (legacy / "instaladores").mkdir(parents=True)
+        marker = legacy / "instaladores" / "ficticio.txt"
+        marker.write_text("dato previo ficticio", encoding="utf-8")
+        status_file = tmp_path / "estado.json"
+        process = launch(folder / "HoneySupport.exe", folder, status_file, tmp_path)
+        try:
+            info = wait_for_file(status_file, process)
+            app = Running(
+                process,
+                folder,
+                f"http://127.0.0.1:{info['port']}",
+                info["port"],
+                authenticated_opener(info["url"]),
+                tmp_path,
+            )
+            _, status = app.request("/api/status")
+            assert Path(status["workspace"]["directory"]) == legacy
+            assert status["workspace"]["writable"] is True
+        finally:
+            kill_tree(process)
+        # Ni renombrada, ni copiada, ni duplicada; los datos previos siguen intactos.
+        assert not (folder / "HoneySupport-datos").exists()
+        assert marker.read_text(encoding="utf-8") == "dato previo ficticio"
+        assert (legacy / "logs" / "honey-support.log").is_file()

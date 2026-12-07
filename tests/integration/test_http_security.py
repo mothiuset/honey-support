@@ -10,17 +10,17 @@ from starlette.testclient import TestClient
 
 from fakes import FakeCim, make_ports
 from fixtures.vendors import HP
-from honey_check.application.scan import ScanCoordinator
-from honey_check.application.service import InventoryService
-from honey_check.composition import default_collectors
-from honey_check.infrastructure.device_store import (
+from honey_support.application.scan import ScanCoordinator
+from honey_support.application.service import InventoryService
+from honey_support.composition import default_collectors
+from honey_support.infrastructure.device_store import (
     DeviceInventoryStore,
     InventoryNotFound,
     InventoryUnreadable,
     is_directory_writable,
 )
-from honey_check.presentation.http.app import AppCallbacks, create_app
-from honey_check.presentation.http.security import CSRF_HEADER, SessionGuard, cookie_name
+from honey_support.presentation.http.app import AppCallbacks, create_app
+from honey_support.presentation.http.security import CSRF_HEADER, SessionGuard, cookie_name
 
 PORT = 54321
 HOST = f"127.0.0.1:{PORT}"
@@ -41,7 +41,7 @@ class Harness:
         self.opened = _Opened()
         self.guard = SessionGuard()
         self.service = InventoryService(
-            DeviceInventoryStore(directory / "HoneyCheck-datos"),
+            DeviceInventoryStore(directory / "HoneySupport-datos"),
             lambda done: ScanCoordinator(
                 default_collectors(), make_ports(cim=FakeCim(HP)), "0.1.0", None, done
             ),
@@ -129,7 +129,7 @@ class TestSession:
         assert harness.client.get("/auth/inventado").status_code == 401
 
     def test_expired_ticket(self, harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
-        from honey_check.presentation.http import security
+        from honey_support.presentation.http import security
 
         ticket = harness.guard.issue_ticket()
         real = security.time.monotonic()
@@ -338,7 +338,7 @@ class TestInventoryEndpoints:
 
     def test_corrupt_inventory_is_a_conflict_not_a_crash(self, harness: Harness) -> None:
         harness.login()
-        folder = harness.directory / "HoneyCheck-datos" / "equipos" / "abc" / "inventarios"
+        folder = harness.directory / "HoneySupport-datos" / "equipos" / "abc" / "inventarios"
         folder.mkdir(parents=True)
         (folder / "v0001_20261105T100000Z.json").write_text("{", encoding="utf-8")
         broken = harness.client.get("/api/inventories").json()[0]
@@ -383,13 +383,13 @@ class TestWorkspaceFailure:
         assert rejected.json()["reason"] == "network_path_not_allowed"
         saved = harness.post("/api/pending/export", json={"directory": str(other)})
         assert saved.status_code == 200
-        assert list((other / "HoneyCheck-datos").rglob("v*.json"))
+        assert list((other / "HoneySupport-datos").rglob("v*.json"))
         assert harness.client.get("/api/status").json()["exportFailure"] is None
 
     def test_open_folder_without_path_opens_the_data_folder(self, harness: Harness) -> None:
         harness.login()
         assert harness.post("/api/folder/open").status_code == 204
-        assert harness.opened == [harness.directory / "HoneyCheck-datos"]
+        assert harness.opened == [harness.directory / "HoneySupport-datos"]
 
     def test_open_folder_accepts_only_folders_inside_the_data_folder(
         self, harness: Harness
@@ -418,7 +418,7 @@ class TestDeleteToTrash:
         response = harness.post(f"/api/inventories/{oldest['id']}/delete")
         assert response.status_code == 200
         trash = Path(response.json()["trash"])
-        assert trash.is_relative_to(harness.directory / "HoneyCheck-datos" / "papelera")
+        assert trash.is_relative_to(harness.directory / "HoneySupport-datos" / "papelera")
         assert (trash / oldest["fileName"]).is_file()
         remaining = harness.client.get("/api/inventories").json()
         assert [item["id"] for item in remaining] == [newest["id"]]

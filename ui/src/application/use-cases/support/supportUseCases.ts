@@ -3,8 +3,8 @@
 
 import {
   GatewayError,
-  type HoneyCheckGateway,
-} from '../../ports/HoneyCheckGateway'
+  type HoneySupportGateway,
+} from '../../ports/HoneySupportGateway'
 import type {
   SupportOutcome,
   SupportRefusal,
@@ -41,7 +41,7 @@ async function outcome<T>(work: () => Promise<T>): Promise<SupportOutcome<T>> {
 export function createSupportUseCases({
   gateway,
 }: {
-  gateway: HoneyCheckGateway
+  gateway: HoneySupportGateway
 }): SupportUseCases {
   return {
     catalog: () => gateway.supportTools(),

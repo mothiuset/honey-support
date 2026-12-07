@@ -2,15 +2,19 @@
 
 ## Hacer un inventario
 
-1. Conecte la USB y abra `HoneyCheck.exe`. El navegador se abre solo y aparece un icono de tarro
+1. Conecte la USB y abra `HoneySupport.exe`. El navegador se abre solo y aparece un icono de tarro
    en la bandeja del sistema, junto al reloj.
 2. Pulse **Analizar equipo**. Cada celda del panal es una parte del inventario y se llena al
    terminar. Suele tardar menos de un minuto; la parte de software es la más lenta.
 3. Al terminar verá el nombre del equipo y dónde quedó el archivo.
-4. Salga con **Salir de Honey Check** o desde la bandeja, y expulse la USB de forma segura.
+4. Salga con **Salir de Honey Support** o desde la bandeja, y expulse la USB de forma segura.
+
+Si la USB ya tenía Honey Check, sus datos están en `HoneyCheck-datos`, dentro de la carpeta del
+programa. Ponga `HoneySupport.exe` y `componentes` en esa misma carpeta: Honey Support usa esos
+datos tal cual. Si Honey Check está abierto, ciérrelo antes desde la bandeja.
 
 Cerrar la pestaña del navegador no cierra el programa. Para volver a entrar, haga doble clic en
-el icono de la bandeja o abra de nuevo `HoneyCheck.exe`.
+el icono de la bandeja o abra de nuevo `HoneySupport.exe`.
 
 ## Leer el panal
 
@@ -38,8 +42,8 @@ Pase el puntero sobre un valor para ver de dónde salió.
 
 ## Menú de la bandeja
 
-Clic derecho en el icono: **Abrir Honey Check**, **Analizar equipo**, **Abrir la carpeta de
-inventarios**, **Estado del servicio** y **Salir de Honey Check**.
+Clic derecho en el icono: **Abrir Honey Support**, **Analizar equipo**, **Abrir la carpeta de
+inventarios**, **Estado del servicio** y **Salir de Honey Support**.
 
 ## Si algo falla
 
@@ -48,7 +52,7 @@ aviso. En **Exportaciones**, escriba una carpeta local y pulse **Guardar en esta
 **Descargar con el navegador**. No cierre el programa antes: lo que está en memoria se perdería.
 
 **Muchas celdas en rojo.** Lo más probable es que una directiva bloquee WMI o PowerShell. Los
-programas del Registro se siguen listando. Honey Check no intenta saltarse el bloqueo: consulte con el
+programas del Registro se siguen listando. Honey Support no intenta saltarse el bloqueo: consulte con el
 administrador del dominio.
 
 **Datos marcados como «requiere más permisos».** TPM y BitLocker dan más detalle si un
@@ -60,7 +64,7 @@ WDAC). No desactive esas protecciones: pida autorización a quien administra el 
 **Nada ocurre al abrirlo por segunda vez.** Ya estaba abierto: se abrirá la misma ventana. Solo
 puede haber una instancia por sesión de usuario.
 
-**Otro problema.** Revise `logs\honey-check.log` junto al ejecutable. No incluye seriales ni el
+**Otro problema.** Revise `logs\honey-support.log` junto al ejecutable. No incluye seriales ni el
 contenido del inventario, y sustituye su perfil de usuario y el nombre del equipo.
 
 ## Controladores
@@ -70,7 +74,7 @@ En **Soporte > Herramientas > Controladores** (y desde Hardware > Dispositivos c
 - **Controladores que faltan**: los aparatos conectados sin controlador o con error. Si Windows ya
   tiene uno que le sirve, **Reparar** lo reinstala; si no, dice el identificador del aparato para
   buscar su controlador.
-- **Instalar controladores desde una carpeta**: **Elegir…** abre el diálogo de Windows; Honey Check
+- **Instalar controladores desde una carpeta**: **Elegir…** abre el diálogo de Windows; Honey Support
   lee cada `.inf` (también en subcarpetas), lo cruza con los aparatos de este equipo e instala solo
   los que sirven. La revisión dice cuántos sirven y para qué aparato; al final verifica que los que
   no tenían controlador ya funcionan.
@@ -86,7 +90,7 @@ flecha muestra las partes que Windows registra. **No conectados** separa:
 - **Emparejados por Bluetooth**: apagados o lejos. **Olvidar** los desempareja; para usarlos otra
   vez hay que emparejarlos de nuevo.
 - **Ya no están**: se conectaron alguna vez. **Quitar** (uno o todos) respalda sus controladores en
-  `HoneyCheck-datos\respaldos` y los quita; nunca quita lo conectado. «conectado ahora en otro
+  `HoneySupport-datos\respaldos` y los quita; nunca quita lo conectado. «conectado ahora en otro
   puerto» marca el mismo aparato usado desde otra entrada USB. El resultado ofrece **Restaurar**.
 
 ## Soporte
@@ -115,7 +119,7 @@ flecha muestra las partes que Windows registra. **No conectados** separa:
    en curso o el último resultado, con su fecha. **Actualizar** la repite con los mismos datos;
    **Versiones** abre cualquiera de las anteriores, y debajo del resultado **Cambios desde…** dice
    qué cifras cambiaron y qué carpetas crecieron o bajaron respecto de la versión anterior.
-4. Si la acción necesita administrador, Windows lo pide al empezar, solo para esa acción: Honey Check
+4. Si la acción necesita administrador, Windows lo pide al empezar, solo para esa acción: Honey Support
    no se reinicia y el resultado vuelve a la misma pantalla. Si cierra el aviso, no cambia nada.
    Puede escribir las credenciales de otro administrador: el Registro y las carpetas siguen siendo
    los de la sesión abierta.
@@ -146,7 +150,7 @@ informa ella misma (papel, tóner, atasco, puerta), si responde en la red y si h
 los de otras impresoras) y, al final, imprime una página de prueba si la dejó marcada.
 
 **Windows Update no actualiza.** La revisión muestra servicios, directivas de la empresa (por
-ejemplo un servidor WSUS o el acceso bloqueado al usuario, que Honey Check nunca cambia), conexión,
+ejemplo un servidor WSUS o el acceso bloqueado al usuario, que Honey Support nunca cambia), conexión,
 reinicio pendiente, espacio libre y el último error traducido. **Corregir Windows Update** arregla
 lo encontrado y busca actualizaciones de verdad para comprobarlo; si la búsqueda falla, su código
 indica el arreglo siguiente (caché, almacén de componentes) y se vuelve a buscar. Los errores de
@@ -164,13 +168,13 @@ Si la causa se puede corregir desde el equipo, el botón **Corregir y aplicar di
 solo eso, aplica y verifica. Si no (sin red al controlador, puertos bloqueados), el botón queda
 bloqueado y la lista dice qué revisar.
 
-**Eliminar insiste.** Si la Papelera no puede, Honey Check cierra lo que usa la carpeta (primero con
+**Eliminar insiste.** Si la Papelera no puede, Honey Support cierra lo que usa la carpeta (primero con
 el aviso de cierre de Windows; si no responde, termina el proceso), recupera los permisos guardando
 antes los originales en un `.acl`, y si algo de Windows la sigue reteniendo, la deja programada para
 el próximo reinicio. El resultado dice cuál de esas vías funcionó.
 
 Cada ejecución queda en **Soporte > Historial**. Los respaldos (`.reg`, `.cer`, `.acl`, `.xml`) están en
-`HoneyCheck-datos\respaldos`; lo enviado a la Papelera se recupera desde la Papelera de Windows.
+`HoneySupport-datos\respaldos`; lo enviado a la Papelera se recupera desde la Papelera de Windows.
 
 ## Procesos de instalación
 
@@ -178,7 +182,7 @@ En **Soporte > Procesos de instalación** hay tres plantillas: equipo recién fo
 firma digital. **Personalizar** abre la definición en JSON; al guardarla queda como versión nueva y
 las anteriores se conservan.
 
-- Copie los instaladores a `HoneyCheck-datos\instaladores` (la ruta del paso es relativa a esa
+- Copie los instaladores a `HoneySupport-datos\instaladores` (la ruta del paso es relativa a esa
   carpeta). Un `.msi` se instala en silencio con `msiexec`; un `.exe` con los argumentos del paso.
 - **Ejecutar** hace los pasos automáticos y se detiene en el primer paso manual o reinicio. Marque
   el paso como hecho en la tabla y pulse **Continuar el proceso**.
@@ -189,7 +193,7 @@ las anteriores se conservan.
 ## Tratamiento de los archivos
 
 Los inventarios contienen seriales, nombres de equipo, direcciones MAC e IP y rutas que pueden
-incluir nombres de usuario. Trátelos como información institucional. Honey Check no los envía a
+incluir nombres de usuario. Trátelos como información institucional. Honey Support no los envía a
 ningún lugar; compartirlos es decisión de usted.
 
 ## Comparar dos análisis

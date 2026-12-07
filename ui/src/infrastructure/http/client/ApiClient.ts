@@ -1,9 +1,9 @@
 // Cliente de la API local. Toda petición que cambia algo lleva el token CSRF de la sesión, y los
 // errores del servicio se traducen al error del puerto.
 
-import { GatewayError } from '@/application/ports/HoneyCheckGateway'
+import { GatewayError } from '@/application/ports/HoneySupportGateway'
 
-const CSRF_HEADER = 'X-Honey-Check-CSRF'
+const CSRF_HEADER = 'X-Honey-Support-CSRF'
 
 type QueryValue = string | number | null | undefined
 

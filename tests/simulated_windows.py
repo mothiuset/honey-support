@@ -18,11 +18,11 @@ from typing import Any
 
 import pytest
 
-from honey_check.application.ports import CancelToken
-from honey_check.application.support.ports import CommandOutput
-from honey_check.domain.support import CheckStatus
-from honey_check.infrastructure.support.tools import domain, policies
-from honey_check.infrastructure.windows.netdiag import DomainController
+from honey_support.application.ports import CancelToken
+from honey_support.application.support.ports import CommandOutput
+from honey_support.domain.support import CheckStatus
+from honey_support.infrastructure.support.tools import domain, policies
+from honey_support.infrastructure.windows.netdiag import DomainController
 
 GOOD_POL = b"PReg\x01\x00\x00\x00"
 
@@ -203,7 +203,7 @@ class SimulatedNetwork:
     calls: list[str] = field(default_factory=list)
 
     def _adapters(self) -> list[Any]:
-        from honey_check.infrastructure.support.tools.connectivity import Adapter
+        from honey_support.infrastructure.support.tools.connectivity import Adapter
 
         return [
             Adapter(
@@ -230,7 +230,7 @@ class SimulatedNetwork:
         ]
 
     def _configs(self) -> dict[int, Any]:
-        from honey_check.infrastructure.support.tools.connectivity import IpConfig
+        from honey_support.infrastructure.support.tools.connectivity import IpConfig
 
         address = "192.168.10.23" if self.has_address else "169.254.40.7"
         gateway = ("192.168.10.1",) if self.has_address else ()
@@ -265,7 +265,7 @@ class SimulatedNetwork:
         return CommandOutput(0, "", "")
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedNetwork:
-        from honey_check.infrastructure.support.tools import connectivity
+        from honey_support.infrastructure.support.tools import connectivity
 
         online = lambda: self.upstream_internet and self.router_up and self.has_address  # noqa: E731
         monkeypatch.setattr(connectivity, "adapters", self._adapters)
@@ -315,7 +315,7 @@ class SimulatedPrinter:
     test_pages: int = 0
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedPrinter:
-        from honey_check.infrastructure.support.tools import printing
+        from honey_support.infrastructure.support.tools import printing
 
         def printers() -> list[Any]:
             return [
@@ -438,7 +438,7 @@ class SimulatedUpdates:
         return self.unknown_search_error or 0
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedUpdates:
-        from honey_check.infrastructure.support.tools import updates
+        from honey_support.infrastructure.support.tools import updates
 
         monkeypatch.setenv("SYSTEMROOT", str(self.system_root))
         monkeypatch.setattr(
@@ -534,7 +534,7 @@ class SimulatedRepair:
         return self.system_root / "Logs" / "CBS" / "CBS.log"
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedRepair:
-        from honey_check.infrastructure.support.tools import repair
+        from honey_support.infrastructure.support.tools import repair
 
         monkeypatch.setenv("SYSTEMROOT", str(self.system_root))
         monkeypatch.setattr(
@@ -612,8 +612,8 @@ class SimulatedDevices:
         return None if node is None else bool(node.present)
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedDevices:
-        from honey_check.domain.peripherals import group_devices
-        from honey_check.infrastructure.support.tools import devices
+        from honey_support.domain.peripherals import group_devices
+        from honey_support.infrastructure.support.tools import devices
 
         monkeypatch.setattr(devices, "_live", lambda: group_devices(list(self.nodes)))
         monkeypatch.setattr(devices, "is_present", self.is_present)
@@ -672,7 +672,7 @@ class SimulatedDrivers:
     install_fails: bool = False
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> SimulatedDrivers:
-        from honey_check.infrastructure.support.tools import drivers
+        from honey_support.infrastructure.support.tools import drivers
 
         (self.system / "INF").mkdir(parents=True, exist_ok=True)
         monkeypatch.setattr(drivers, "_nodes", lambda: list(self.nodes))

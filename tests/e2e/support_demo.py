@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Any
 
 from fixtures.devices import all_nodes  # noqa: E402
-from honey_check.application.support.context import RunContext
-from honey_check.application.support.engine import SupportEngine
-from honey_check.application.support.ports import RunRecorder, SupportEnvironment, ToolContext
-from honey_check.application.support.procedures import ProcedureService
-from honey_check.domain.peripherals import group_devices  # noqa: E402
-from honey_check.domain.support import Chart, ChartKind, ColumnKind, Risk, Tone, ToolResult
-from honey_check.infrastructure.support.base import (
+from honey_support.application.support.context import RunContext
+from honey_support.application.support.engine import SupportEngine
+from honey_support.application.support.ports import RunRecorder, SupportEnvironment, ToolContext
+from honey_support.application.support.procedures import ProcedureService
+from honey_support.domain.peripherals import group_devices  # noqa: E402
+from honey_support.domain.support import Chart, ChartKind, ColumnKind, Risk, Tone, ToolResult
+from honey_support.infrastructure.support.base import (
     SupportTool,
     check,
     choice,
@@ -27,9 +27,9 @@ from honey_check.infrastructure.support.base import (
     text,
     tool,
 )
-from honey_check.infrastructure.support.journal import FileRunJournal
-from honey_check.infrastructure.support.procedure_store import FileProcedureStore
-from honey_check.infrastructure.support.tools import (
+from honey_support.infrastructure.support.journal import FileRunJournal
+from honey_support.infrastructure.support.procedure_store import FileProcedureStore
+from honey_support.infrastructure.support.tools import (
     connectivity,
     devices,
     policies,
@@ -230,6 +230,6 @@ class _SameProcessAdmin:
 
 class _Runner:
     def run(self, args: Any, **_: Any) -> Any:
-        from honey_check.application.support.ports import CommandOutput
+        from honey_support.application.support.ports import CommandOutput
 
         return CommandOutput(0, "EQUIPO-FICTICIO", "")

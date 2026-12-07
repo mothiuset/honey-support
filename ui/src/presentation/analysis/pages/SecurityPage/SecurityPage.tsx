@@ -27,7 +27,7 @@ export function SecurityPage() {
     <>
       <h1>Seguridad</h1>
       <Lede>
-        Honey Check solo lee estos estados. No cambia ninguna configuración.
+        Honey Support solo lee estos estados. No cambia ninguna configuración.
       </Lede>
       {!inventory ? <NoInventory /> : null}
       {inventory && !security ? (

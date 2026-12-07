@@ -1,16 +1,19 @@
-"""Compila, prueba el ejecutable y lo publica en la versión preliminar `honey-check-latest`.
+"""Compila, prueba el ejecutable y lo publica en la versión preliminar `honey-support-latest`.
 
 Reemplaza a GitHub Actions para las descargas: todo corre en este equipo y solo se suben los
 archivos a la Release (subir archivos a una Release no consume minutos de Actions ni cuesta).
 Los enlaces fijos del README siguen funcionando:
 
-    .../releases/download/honey-check-latest/HoneyCheck.exe              (actualizar una USB)
-    .../releases/download/honey-check-latest/HoneyCheck-experimental.zip (primera vez)
+    .../releases/download/honey-support-latest/HoneySupport.exe              (actualizar una USB)
+    .../releases/download/honey-support-latest/HoneySupport-experimental.zip (primera vez)
 
 Uso, desde la carpeta del proyecto:
 
     uv run python tools/publish.py              # compila, prueba el .exe y publica
-    uv run python tools/publish.py --sin-pruebas  # si Honey Check está abierto en este equipo
+    uv run python tools/publish.py --sin-pruebas  # si Honey Support está abierto en este equipo
+
+La versión anterior, `honey-check-latest` (Honey Check), no se toca: sus enlaces siguen
+sirviendo a quien tenga esa compilación. La primera publicación crea `honey-support-latest`.
 
 Requiere `gh` con sesión iniciada. Publica solo un commit que ya está en GitHub, sin cambios
 locales: lo descargado siempre corresponde a un commit que cualquiera puede ver.
@@ -29,16 +32,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-PORTABLE = DIST / "HoneyCheck"
+PORTABLE = DIST / "HoneySupport"
 STAGE = ROOT / "build" / "publicar"
-TAG = "honey-check-latest"
-REPO = "mothiuset/honey-check"
+TAG = "honey-support-latest"
+REPO = "mothiuset/honey-support"
 ASSETS = (
-    "HoneyCheck.exe",
-    "HoneyCheck.exe.sha256",
+    "HoneySupport.exe",
+    "HoneySupport.exe.sha256",
     "build-manifest.json",
-    "HoneyCheck-experimental.zip",
-    "HoneyCheck-experimental.zip.sha256",
+    "HoneySupport-experimental.zip",
+    "HoneySupport-experimental.zip.sha256",
 )
 
 
@@ -76,14 +79,15 @@ def ensure_published_commit() -> str:
     return git("rev-parse", "HEAD")
 
 
-def honey_check_running() -> bool:
+def honey_support_running() -> bool:
+    """También HoneyCheck.exe: la versión anterior ocupa la instancia única de la sesión."""
     output = subprocess.run(  # noqa: S603
-        [r"C:\Windows\System32\tasklist.exe", "/FI", "IMAGENAME eq HoneyCheck.exe", "/NH"],
+        [r"C:\Windows\System32\tasklist.exe", "/FO", "CSV", "/NH"],
         capture_output=True,
         text=True,
         check=False,
-    ).stdout
-    return "HoneyCheck.exe" in output
+    ).stdout.lower()
+    return any(f'"{name}"' in output for name in ("honeysupport.exe", "honeycheck.exe"))
 
 
 def build() -> dict[str, object]:
@@ -93,25 +97,25 @@ def build() -> dict[str, object]:
 
 
 def test_executable() -> None:
-    if honey_check_running():
+    if honey_support_running():
         raise SystemExit(
-            "Honey Check está abierto en este equipo y bloquearía las pruebas del ejecutable "
-            "(instancia única). Ciérrelo o use --sin-pruebas."
+            "Honey Support (o Honey Check) está abierto en este equipo y bloquearía las pruebas "
+            "del ejecutable (instancia única). Ciérrelo o use --sin-pruebas."
         )
     print("Probando el ejecutable…", flush=True)
-    env = {**os.environ, "HONEY_CHECK_EXE": str(PORTABLE / "HoneyCheck.exe")}
+    env = {**os.environ, "HONEY_SUPPORT_EXE": str(PORTABLE / "HoneySupport.exe")}
     run([sys.executable, "-m", "pytest", "tests/packaging", "-q"], cwd=ROOT, env=env)
 
 
 def stage() -> None:
     shutil.rmtree(STAGE, ignore_errors=True)
     STAGE.mkdir(parents=True)
-    for name in ("HoneyCheck.exe", "HoneyCheck.exe.sha256", "build-manifest.json"):
+    for name in ("HoneySupport.exe", "HoneySupport.exe.sha256", "build-manifest.json"):
         shutil.copy2(PORTABLE / name, STAGE / name)
-    zip_path = STAGE / "HoneyCheck-experimental.zip"
-    shutil.copy2(DIST / "HoneyCheck.zip", zip_path)
-    (STAGE / "HoneyCheck-experimental.zip.sha256").write_text(
-        f"{sha256_of(zip_path)}  HoneyCheck-experimental.zip\n", encoding="utf-8"
+    zip_path = STAGE / "HoneySupport-experimental.zip"
+    shutil.copy2(DIST / "HoneySupport.zip", zip_path)
+    (STAGE / "HoneySupport-experimental.zip.sha256").write_text(
+        f"{sha256_of(zip_path)}  HoneySupport-experimental.zip\n", encoding="utf-8"
     )
 
 
@@ -138,36 +142,38 @@ def title(manifest: dict[str, object]) -> str:
     built = str(manifest.get("builtAt", ""))[:10]
     commit = str(manifest.get("commit", ""))[:7]
     version, build = manifest.get("version"), manifest.get("build")
-    return f"Honey Check {version} · compilación {build} · {commit} · {built}"
+    return f"Honey Support {version} · compilación {build} · {commit} · {built}"
 
 
 def notes(manifest: dict[str, object], previous: str | None) -> str:
     current = manifest.get("componentsFingerprint")
     if previous and previous == current:
         how = (
-            "**Actualizar una USB que ya tiene Honey Check:** descargue solo `HoneyCheck.exe` y "
-            "reemplácelo en la carpeta `HoneyCheck`. Esta compilación no cambió `componentes`."
+            "**Actualizar una USB que ya tiene Honey Support:** descargue solo `HoneySupport.exe` "
+            "y reemplácelo en la carpeta `HoneySupport`. Esta compilación no cambió `componentes`."
         )
     else:
         how = (
             "**Esta compilación cambió `componentes`:** descargue esta vez la carpeta completa "
-            "(`HoneyCheck-experimental.zip`). Un `HoneyCheck.exe` suelto sobre la carpeta "
+            "(`HoneySupport-experimental.zip`). Un `HoneySupport.exe` suelto sobre la carpeta "
             "anterior avisa y no arranca."
         )
-    exe = (STAGE / "HoneyCheck.exe.sha256").read_text(encoding="utf-8").split()[0]
-    archive = (STAGE / "HoneyCheck-experimental.zip.sha256").read_text(encoding="utf-8").split()[0]
+    exe = (STAGE / "HoneySupport.exe.sha256").read_text(encoding="utf-8").split()[0]
+    archive = (
+        (STAGE / "HoneySupport-experimental.zip.sha256").read_text(encoding="utf-8").split()[0]
+    )
     return "\n".join(
         [
             f"## {title(manifest)}",
             "",
-            "Compilación experimental de Honey Check, rama `main`. "
+            "Compilación experimental de Honey Support, rama `main`. "
             "**No es una versión estable.** La app muestra la misma compilación abajo en el menú "
             "lateral: si el número de la suya es menor, está desactualizada.",
             "",
             how,
             "",
-            "**Primera vez:** `HoneyCheck-experimental.zip`. Descomprímalo en su PC y copie la "
-            "carpeta `HoneyCheck` completa a la USB; abra `HoneyCheck.exe` desde ella. En el "
+            "**Primera vez:** `HoneySupport-experimental.zip`. Descomprímalo en su PC y copie la "
+            "carpeta `HoneySupport` completa a la USB; abra `HoneySupport.exe` desde ella. En el "
             "equipo que se analiza no se descomprime nada.",
             "",
             f"- Versión: {manifest.get('version')}",
@@ -184,12 +190,29 @@ def notes(manifest: dict[str, object], previous: str | None) -> str:
     )
 
 
+def release_exists(tool: str) -> bool:
+    result = subprocess.run(  # noqa: S603
+        [tool, "release", "view", TAG, "-R", REPO, "--json", "tagName"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
 def publish(manifest: dict[str, object]) -> None:
     tool = gh()
     previous = published_fingerprint(tool)
     notes_file = STAGE / "notas.md"
     notes_file.write_text(notes(manifest, previous), encoding="utf-8")
     print("Publicando en la versión preliminar…", flush=True)
+    if not release_exists(tool):
+        run(
+            [
+                tool, "release", "create", TAG, "-R", REPO, "--prerelease", "--latest=false",
+                "--target", "main", "--title", title(manifest), "--notes-file", str(notes_file),
+            ]
+        )  # fmt: skip
     run(
         [
             tool, "release", "edit", TAG, "-R", REPO, "--prerelease", "--latest=false",
@@ -208,8 +231,8 @@ def publish(manifest: dict[str, object]) -> None:
             run([tool, "release", "delete-asset", TAG, name, "-R", REPO, "--yes"])
     base = f"https://github.com/{REPO}/releases/download/{TAG}"
     print(f"Publicado {manifest.get('commit')}:")
-    print(f"  {base}/HoneyCheck.exe")
-    print(f"  {base}/HoneyCheck-experimental.zip")
+    print(f"  {base}/HoneySupport.exe")
+    print(f"  {base}/HoneySupport-experimental.zip")
     if previous and previous != manifest.get("componentsFingerprint"):
         print("Cambió `componentes`: esta vez hay que descargar el zip completo.")
 

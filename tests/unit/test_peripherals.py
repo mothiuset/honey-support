@@ -5,15 +5,19 @@ from __future__ import annotations
 import pytest
 
 from fakes import FakeCim, FakeRegistry, make_context, make_ports
-from honey_check.application.ports import RegistryHive, RegistryView
-from honey_check.domain.inventory import PeripheralCategory, PeripheralConnection, PrinterConnection
-from honey_check.domain.peripherals import (
+from honey_support.application.ports import RegistryHive, RegistryView
+from honey_support.domain.inventory import (
+    PeripheralCategory,
+    PeripheralConnection,
+    PrinterConnection,
+)
+from honey_support.domain.peripherals import (
     driver_version_text,
     ip_in,
     parse_instance_id,
     printer_connection,
 )
-from honey_check.infrastructure.collectors.peripherals import PeripheralsCollector
+from honey_support.infrastructure.collectors.peripherals import PeripheralsCollector
 
 HKLM = RegistryHive.LOCAL_MACHINE
 VIEW = RegistryView.DEFAULT

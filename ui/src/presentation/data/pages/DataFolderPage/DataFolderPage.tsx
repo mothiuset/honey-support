@@ -18,7 +18,7 @@ export function DataFolderPage() {
         <Notice tone="bad">
           <p>
             El último análisis no se pudo guardar. Sigue en memoria hasta que
-            elija un destino o cierre Honey Check.
+            elija un destino o cierre Honey Support.
           </p>
           <input
             type="text"
@@ -68,7 +68,7 @@ export function DataFolderPage() {
       <p>
         Los inventarios y los logs contienen seriales, nombres de equipo y rutas
         de programas. Guárdelos y compártalos como información institucional.
-        Honey Check no los envía a ningún lugar.
+        Honey Support no los envía a ningún lugar.
       </p>
     </>
   )

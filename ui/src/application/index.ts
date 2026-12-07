@@ -6,7 +6,7 @@ export type {
   SupportOutcome,
   SupportRefusal,
 } from './use-cases'
-export type { DeviceSearch } from './ports/HoneyCheckGateway'
+export type { DeviceSearch } from './ports/HoneySupportGateway'
 
 export { isDifference } from '@/domain/comparison/Comparison'
 export type {

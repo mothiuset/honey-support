@@ -1,9 +1,9 @@
 """Construye el ejecutable portable y deja un manifiesto con versión, commit y hash.
 
-Una sola compilación a la vez; no toca dist\\HoneyCheck si la app está abierta desde ahí; si
-falla, devuelve la carpeta anterior; HoneyCheck-datos pasa a la carpeta nueva.
+Una sola compilación a la vez; no toca dist\\HoneySupport si la app está abierta desde ahí; si
+falla, devuelve la carpeta anterior; HoneySupport-datos pasa a la carpeta nueva.
 
-`--sin-zip` omite HoneyCheck.zip: para probar en local basta la carpeta dist/HoneyCheck.
+`--sin-zip` omite HoneySupport.zip: para probar en local basta la carpeta dist/HoneySupport.
 """
 
 from __future__ import annotations
@@ -23,22 +23,22 @@ from pathlib import Path
 
 import licenses
 
-from honey_check import __version__
-from honey_check.domain.inventory import SCHEMA_VERSION
+from honey_support import __version__
+from honey_support.domain.inventory import SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
-BUILD_INFO = ROOT / "src" / "honey_check" / "_build_info.py"
-PORTABLE = DIST / "HoneyCheck"
-EXE = PORTABLE / "HoneyCheck.exe"
-ZIP = DIST / "HoneyCheck.zip"
-# La escribe packaging/honey-check.spec; el .exe la compara al arrancar.
+BUILD_INFO = ROOT / "src" / "honey_support" / "_build_info.py"
+PORTABLE = DIST / "HoneySupport"
+EXE = PORTABLE / "HoneySupport.exe"
+ZIP = DIST / "HoneySupport.zip"
+# La escribe packaging/honey-support.spec; el .exe la compara al arrancar.
 COMPONENTS_MARKER = PORTABLE / "componentes" / "huella-componentes.txt"
-# PyInstaller escribe aquí; dist\HoneyCheck no se toca hasta que la compilación salió bien.
+# PyInstaller escribe aquí; dist\HoneySupport no se toca hasta que la compilación salió bien.
 OUT = BUILD / "salida"
-FRESH = OUT / "HoneyCheck"
-FRESH_EXE = FRESH / "HoneyCheck.exe"
+FRESH = OUT / "HoneySupport"
+FRESH_EXE = FRESH / "HoneySupport.exe"
 FRESH_MARKER = FRESH / "componentes" / "huella-componentes.txt"
 
 VERSION_TEMPLATE = """VSVersionInfo(
@@ -49,11 +49,11 @@ VERSION_TEMPLATE = """VSVersionInfo(
   ),
   kids=[
     StringFileInfo([StringTable('040a04b0', [
-      StringStruct('FileDescription', 'Honey Check: inventario técnico portable'),
+      StringStruct('FileDescription', 'Honey Support: inventario técnico portable'),
       StringStruct('FileVersion', '{version}'),
-      StringStruct('InternalName', 'HoneyCheck'),
-      StringStruct('OriginalFilename', 'HoneyCheck.exe'),
-      StringStruct('ProductName', 'Honey Check'),
+      StringStruct('InternalName', 'HoneySupport'),
+      StringStruct('OriginalFilename', 'HoneySupport.exe'),
+      StringStruct('ProductName', 'Honey Support'),
       StringStruct('ProductVersion', '{version}')
     ])]),
     VarFileInfo([VarStruct('Translation', [1034, 1200])])
@@ -79,7 +79,7 @@ def build_number() -> int:
 
 
 def local_changes() -> bool:
-    """Cambios sin commit en Honey Check: la compilación no es exactamente la del commit."""
+    """Cambios sin commit en Honey Support: la compilación no es exactamente la del commit."""
     return bool(_git("status", "--porcelain", "--", "."))
 
 
@@ -156,7 +156,7 @@ def _build(args: argparse.Namespace) -> int:
                 str(OUT),
                 "--workpath",
                 str(BUILD / "pyinstaller"),
-                str(ROOT / "packaging" / "honey-check.spec"),
+                str(ROOT / "packaging" / "honey-support.spec"),
             ],
             cwd=ROOT,
             check=True,
@@ -169,9 +169,11 @@ def _build(args: argparse.Namespace) -> int:
         return 1
     licenses.write_notices(FRESH / "THIRD_PARTY_LICENSES.txt", packages)
     digest = sha256_of(FRESH_EXE)
-    (FRESH / "HoneyCheck.exe.sha256").write_text(f"{digest}  HoneyCheck.exe\n", encoding="utf-8")
+    (FRESH / "HoneySupport.exe.sha256").write_text(
+        f"{digest}  HoneySupport.exe\n", encoding="utf-8"
+    )
     manifest = {
-        "app": "honey-check",
+        "app": "honey-support",
         "version": __version__,
         "build": number,
         "commit": commit,
@@ -180,7 +182,7 @@ def _build(args: argparse.Namespace) -> int:
         "builtAt": built_at.isoformat(),
         "sha256": digest,
         "sizeBytes": FRESH_EXE.stat().st_size,
-        # Igual en dos compilaciones: basta copiar el HoneyCheck.exe nuevo sobre la carpeta.
+        # Igual en dos compilaciones: basta copiar el HoneySupport.exe nuevo sobre la carpeta.
         "componentsFingerprint": FRESH_MARKER.read_text(encoding="utf-8").strip(),
         "python": sys.version.split()[0],
     }
@@ -196,14 +198,17 @@ def _build(args: argparse.Namespace) -> int:
 
 
 # --- La carpeta de salida ------------------------------------------------------------------------
-# PyInstaller borraba dist\HoneyCheck entera antes de escribirla: con Honey Check abierto desde ahí
-# la dejaba a medias (la app abierta quedaba rota), se llevaba sus datos, y dos compilaciones a la
+# PyInstaller borraba dist\HoneySupport entera antes de escribirla: con la app abierta desde ahí la
+# dejaba a medias (la app abierta quedaba rota), se llevaba sus datos, y dos compilaciones a la
 # vez se pisaban. Ahora compila en build\salida; al terminar bien, cambia el contenido de
-# dist\HoneyCheck archivo por archivo. La carpeta misma no se renombra (una ventana del Explorador
-# o una terminal ubicada en ella lo impiden) y HoneyCheck-datos no se mueve nunca.
+# dist\HoneySupport archivo por archivo. La carpeta misma no se renombra (una ventana del Explorador
+# o una terminal ubicada en ella lo impiden) y HoneySupport-datos no se mueve nunca.
 
-PREVIOUS = DIST / "HoneyCheck.anterior"
-DATA = "HoneyCheck-datos"
+PREVIOUS = DIST / "HoneySupport.anterior"
+# Carpetas de datos que nunca se mueven: la actual y la de Honey Check (la app la sigue usando).
+DATA = ("HoneySupport-datos", "HoneyCheck-datos")
+# Compilación con el nombre anterior. La primera compilación de Honey Support la hereda entera.
+LEGACY_PORTABLE = DIST / "HoneyCheck"
 
 
 @contextlib.contextmanager
@@ -226,9 +231,9 @@ def single_build() -> Iterator[bool]:
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
 
 
-def app_running() -> bool:
+def app_running(folder: Path = PORTABLE) -> bool:
     """Un .exe en ejecución no se puede abrir para escritura."""
-    for exe in PORTABLE.glob("*.exe") if PORTABLE.is_dir() else []:
+    for exe in folder.glob("*.exe") if folder.is_dir() else []:
         try:
             with exe.open("r+b"):
                 pass
@@ -237,15 +242,40 @@ def app_running() -> bool:
     return False
 
 
+def adopt_legacy_portable() -> str | None:
+    """Primera compilación tras el cambio de nombre: dist\\HoneyCheck pasa a ser dist\\HoneySupport.
+
+    La carpeta se renombra entera, con HoneyCheck-datos dentro (inventarios, respaldos, historial):
+    nada se copia ni se borra. Después `swap_in` cambia solo el programa. Devuelve un aviso si no
+    se pudo; en ese caso todo queda como estaba.
+    """
+    if PORTABLE.exists() or not LEGACY_PORTABLE.is_dir():
+        return None
+    if app_running(LEGACY_PORTABLE):
+        return (
+            f"Honey Check está abierto desde {LEGACY_PORTABLE}. Ciérrelo (bandeja > Salir) y "
+            "vuelva a compilar: su carpeta de datos pasa a la compilación nueva."
+        )
+    try:
+        LEGACY_PORTABLE.rename(PORTABLE)
+    except OSError:
+        return (
+            f"No se pudo renombrar {LEGACY_PORTABLE} (una ventana del Explorador o una terminal "
+            "ubicada en ella lo impide). Ciérrela y vuelva a compilar; nada se movió."
+        )
+    print(f"{LEGACY_PORTABLE.name} pasó a {PORTABLE.name}, con su carpeta de datos.")
+    return None
+
+
 def swap_in() -> bool:
-    """Cambia el contenido de dist\\HoneyCheck por la compilación nueva. Si algo de la anterior
+    """Cambia el contenido de dist\\HoneySupport por la compilación nueva. Si algo de la anterior
     está en uso, la deja como estaba y devuelve False."""
     shutil.rmtree(PREVIOUS, ignore_errors=True)
     PREVIOUS.mkdir(parents=True)
     PORTABLE.mkdir(parents=True, exist_ok=True)
     moved: list[str] = []
     for item in sorted(PORTABLE.iterdir()):
-        if item.name == DATA:
+        if item.name in DATA:
             continue
         try:
             item.rename(PREVIOUS / item.name)
@@ -264,10 +294,10 @@ def swap_in() -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sin-zip", action="store_true", help="no genera HoneyCheck.zip")
+    parser.add_argument("--sin-zip", action="store_true", help="no genera HoneySupport.zip")
     args = parser.parse_args()
     closed = (
-        f"Honey Check está abierto desde {PORTABLE}. Ciérrelo (menú de la bandeja > Salir) y "
+        f"Honey Support está abierto desde {PORTABLE}. Ciérrelo (menú de la bandeja > Salir) y "
         "vuelva a compilar. La carpeta quedó como estaba."
     )
     with single_build() as alone:
@@ -281,10 +311,13 @@ def main() -> int:
         if app_running():
             print(closed, file=sys.stderr)
             return 2
+        if problem := adopt_legacy_portable():
+            print(problem, file=sys.stderr)
+            return 2
         shutil.rmtree(OUT, ignore_errors=True)
         code = _build(args)
         if code != 0 or not FRESH_EXE.is_file():
-            print("La compilación falló: dist\\HoneyCheck quedó como estaba.", file=sys.stderr)
+            print("La compilación falló: dist\\HoneySupport quedó como estaba.", file=sys.stderr)
             return code or 1
         if not swap_in():
             print(closed + f" La compilación nueva quedó en {FRESH}.", file=sys.stderr)

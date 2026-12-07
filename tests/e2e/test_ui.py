@@ -13,7 +13,9 @@ from ui_server import HOSTILE_NAME, UiServer, other_device_ports, scan_into, sta
 
 pytestmark = pytest.mark.e2e
 
-SCREENSHOTS = os.environ.get("HONEY_CHECK_SCREENSHOTS")
+SCREENSHOTS = os.environ.get("HONEY_SUPPORT_SCREENSHOTS") or os.environ.get(
+    "HONEY_CHECK_SCREENSHOTS"
+)
 
 
 def shot(page: Page, name: str) -> None:
@@ -82,8 +84,8 @@ class TestFlow:
         expect(page.locator("main h1")).to_have_text("Software")
 
     def test_exit_button(self, page: Page, ui: UiServer) -> None:
-        page.get_by_role("button", name="Salir de Honey Check").click()
-        expect(page.get_by_text("Honey Check se cerró")).to_be_visible()
+        page.get_by_role("button", name="Salir de Honey Support").click()
+        expect(page.get_by_text("Honey Support se cerró")).to_be_visible()
         assert ui.exit_requests == [1]
 
 
@@ -423,7 +425,7 @@ class TestDevicesAndVersions:
             page = context.new_page()
             page.goto(ui.entry_url())
             # El panel no abre el inventario del otro equipo como si fuera este.
-            expect(page.locator('[data-part="plate-name"]')).to_have_text("Honey Check")
+            expect(page.locator('[data-part="plate-name"]')).to_have_text("Honey Support")
             expect(page.get_by_text("Este equipo todavía no tiene análisis")).to_be_visible()
             open_devices(page)
             row = device_row(page, "Acer Veriton Ficticio N1")

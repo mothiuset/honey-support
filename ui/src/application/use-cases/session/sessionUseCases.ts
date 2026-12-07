@@ -2,8 +2,8 @@
 
 import {
   GatewayError,
-  type HoneyCheckGateway,
-} from '../../ports/HoneyCheckGateway'
+  type HoneySupportGateway,
+} from '../../ports/HoneySupportGateway'
 import type { SessionUseCases } from './session.types'
 
 const hasCode = (error: unknown, code: string) =>
@@ -12,7 +12,7 @@ const hasCode = (error: unknown, code: string) =>
 export function createSessionUseCases({
   gateway,
 }: {
-  gateway: HoneyCheckGateway
+  gateway: HoneySupportGateway
 }): SessionUseCases {
   return {
     async start() {

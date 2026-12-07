@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 
-from honey_check.composition import support_services
-from honey_check.domain.support import Risk, Run, RunStatus
-from honey_check.infrastructure.windows.credentials import list_credentials
-from honey_check.infrastructure.windows.process import ProcessRunner
+from honey_support.composition import support_services
+from honey_support.domain.support import Risk, Run, RunStatus
+from honey_support.infrastructure.windows.credentials import list_credentials
+from honey_support.infrastructure.windows.process import ProcessRunner
 
 pytestmark = pytest.mark.windows_real
 
@@ -90,7 +90,7 @@ def test_disk_analysis_of_a_folder_created_by_the_test(support: Any, tmp_path: P
 
 @pytest.fixture
 def fictitious_key() -> Iterator[str]:
-    sub = f"Software\\HoneyCheckPrueba-{secrets.token_hex(4)}"
+    sub = f"Software\\HoneySupportPrueba-{secrets.token_hex(4)}"
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, sub + "\\Hija") as key:
         winreg.SetValueEx(key, "Texto", 0, winreg.REG_SZ, "valor ficticio")
     yield f"HKCU\\{sub}"
@@ -125,7 +125,7 @@ def test_registry_set_export_and_delete_with_backup(support: Any, fictitious_key
         engine.plan(
             "registry.set",
             {
-                "key": r"HKCU\Software\Policies\HoneyCheckPrueba",
+                "key": r"HKCU\Software\Policies\HoneySupportPrueba",
                 "name": "x",
                 "kind": "REG_SZ",
                 "data": "y",
@@ -140,7 +140,7 @@ def test_registry_set_export_and_delete_with_backup(support: Any, fictitious_key
 
 def test_credential_delete_on_a_fictitious_credential(support: Any) -> None:
     engine, _, _ = support
-    target = f"HoneyCheckPrueba-{secrets.token_hex(4)}"
+    target = f"HoneySupportPrueba-{secrets.token_hex(4)}"
     subprocess.run(
         [CMDKEY, f"/generic:{target}", "/user:ficticio", "/pass:no-es-real"],
         capture_output=True,

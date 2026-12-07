@@ -12,10 +12,10 @@ app.py ─────────► composition + presentation
 
 | Capa | Ruta | Responsabilidad |
 | --- | --- | --- |
-| Domain | `src/honey_check/domain` | Contrato tipado, `Observed`, clasificación, nombres, migraciones, comparación. Sin Windows ni E/S |
-| Application | `src/honey_check/application` | Puertos, coordinación del análisis, casos de uso |
-| Infrastructure | `src/honey_check/infrastructure` | Módulos de inventario, PowerShell/CIM, Registro, archivos, llamadas nativas, JSON, logs |
-| Presentation | `src/honey_check/presentation` | API HTTP local, bandeja y la interfaz compilada en `web/dist` |
+| Domain | `src/honey_support/domain` | Contrato tipado, `Observed`, clasificación, nombres, migraciones, comparación. Sin Windows ni E/S |
+| Application | `src/honey_support/application` | Puertos, coordinación del análisis, casos de uso |
+| Infrastructure | `src/honey_support/infrastructure` | Módulos de inventario, PowerShell/CIM, Registro, archivos, llamadas nativas, JSON, logs |
+| Presentation | `src/honey_support/presentation` | API HTTP local, bandeja y la interfaz compilada en `web/dist` |
 
 ## Interfaz (`ui/`)
 
@@ -24,7 +24,7 @@ React 18 con TypeScript estricto, Redux Toolkit y CSS Modules, compilada con Vit
 
 ```text
 src/domain          contrato del inventario, equipos, comparación y estado (sin frameworks)
-src/application     puerto HoneyCheckGateway y casos de uso por capacidad
+src/application     puerto HoneySupportGateway y casos de uso por capacidad
 src/infrastructure  cliente HTTP con CSRF y adaptador del puerto
 src/composition     container.ts: el único lugar que elige el adaptador
 src/presentation
@@ -110,6 +110,6 @@ Estas integraciones no existen todavía. Los puntos donde encajarían son reales
 | Comparación de cambios de hardware | `domain/compare.py` ya es independiente de la persistencia |
 | Reportes PDF o Excel | Un exportador que reciba `Inventory` |
 | Diagnósticos de software | Un `Collector` adicional |
-| Asociación de equipos, funcionarios y casos | Fuera de Honey Check: pertenece a la plataforma web |
+| Asociación de equipos, funcionarios y casos | Fuera de Honey Support: pertenece a la plataforma web |
 
-Honey Check no conoce RavenX3 ni ninguna infraestructura remota.
+Honey Support no conoce RavenX3 ni ninguna infraestructura remota.

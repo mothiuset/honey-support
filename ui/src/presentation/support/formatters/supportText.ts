@@ -25,7 +25,7 @@ export const REFUSALS: Readonly<Record<SupportRefusal, string>> = {
   plan_expired:
     'La revisión venció o ya se usó. Revise de nuevo para ver el estado actual.',
   invalid_params: 'Revise los datos del formulario.',
-  refused: 'Honey Check no hace esta acción.',
+  refused: 'Honey Support no hace esta acción.',
   not_found: 'No se encontró lo pedido.',
   failed: 'El servicio no pudo preparar la herramienta.',
 }

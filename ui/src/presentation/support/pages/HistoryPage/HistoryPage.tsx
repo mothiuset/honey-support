@@ -85,8 +85,8 @@ export function HistoryPage() {
       <h1>Historial de soporte</h1>
       <Lede>
         Cada herramienta ejecutada, con sus comandos, su salida y su resultado.
-        También se guarda en HoneyCheck-datos\acciones; los respaldos, en
-        HoneyCheck-datos\respaldos.
+        También se guarda en HoneySupport-datos\acciones; los respaldos, en
+        HoneySupport-datos\respaldos.
       </Lede>
       <Toolbar align="center">
         <Button

@@ -1,12 +1,12 @@
-<p align="center"><img src="docs/assets/honey-check.svg" alt="Honey Check" width="480"></p>
+<p align="center"><img src="docs/assets/honey-support.svg" alt="Honey Support" width="480"></p>
 
 Aplicación portable para Windows que recopila el inventario técnico de un equipo, lo guarda
-versionado por equipo en la carpeta `HoneyCheck-datos` junto al ejecutable, y reúne las
+versionado por equipo en la carpeta `HoneySupport-datos` junto al ejecutable, y reúne las
 herramientas de soporte del día a día con revisión previa, respaldo y verificación. Funciona sin
 instalación, sin internet y sin servidor externo. Arranca sin permisos de administrador y los pide
 con el aviso de Windows solo si el técnico lo elige.
 
-## ⬇️ Obtener Honey Check
+## ⬇️ Obtener Honey Support
 
 ### Qué versión tengo
 
@@ -30,17 +30,17 @@ Doble clic en **`compilar.cmd`**, o desde una terminal en esa carpeta:
 .\compilar.cmd --sin-abrir  # sin abrir el Explorador
 ```
 
-- Deja en **`dist\HoneyCheck\`** solo la compilación nueva: la anterior
+- Deja en **`dist\HoneySupport\`** solo la compilación nueva: la anterior
   se borra.
-- **Conserva `HoneyCheck-datos`** (inventarios, respaldos, registros) si la app se usó desde esa
+- **Conserva `HoneySupport-datos`** (inventarios, respaldos, registros) si la app se usó desde esa
   carpeta.
-- Si Honey Check está abierto desde esa carpeta, se detiene y pide cerrarlo: no lo cierra solo.
+- Si Honey Support está abierto desde esa carpeta, se detiene y pide cerrarlo: no lo cierra solo.
 - Si la compilación falla, la carpeta anterior queda tal cual y el error se ve en la ventana.
 - Al terminar dice el número de compilación y el commit: los mismos que mostrará la app.
 - Necesita [uv](https://docs.astral.sh/uv/) y Node.js; la primera vez instala lo que falte. Tarda
   alrededor de un minuto.
 
-Para llevarlo a una USB, copie la carpeta `HoneyCheck` completa (el `.exe` y `componentes\`).
+Para llevarlo a una USB, copie la carpeta `HoneySupport` completa (el `.exe` y `componentes\`).
 
 ### En otro PC: descargar la última compilación **publicada**
 
@@ -48,23 +48,23 @@ Para llevarlo a una USB, copie la carpeta `HoneyCheck` completa (el `.exe` y `co
 > La descarga **no** se actualiza sola con cada cambio: contiene la última compilación que se
 > publicó con `tools/publish.py` (ver [compilación](docs/build.md#publicar-una-compilación)), que
 > puede ir detrás de la rama. Antes de descargar, mire el **título de la
-> [página de descarga](https://github.com/mothiuset/honey-check/releases/tag/honey-check-latest)**: dice la compilación, el commit y la fecha. La fecha que GitHub
+> [página de descarga](https://github.com/mothiuset/honey-support/releases/tag/honey-support-latest)**: dice la compilación, el commit y la fecha. La fecha que GitHub
 > muestra junto al título es la de creación de la página, no la de los archivos.
 
 1. Si las notas de la página dicen que **cambió `componentes`**, o es la primera vez:
-   [HoneyCheck-experimental.zip](https://github.com/mothiuset/honey-check/releases/download/honey-check-latest/HoneyCheck-experimental.zip). Si no:
-   [solo HoneyCheck.exe](https://github.com/mothiuset/honey-check/releases/download/honey-check-latest/HoneyCheck.exe), para reemplazarlo en su carpeta `HoneyCheck`.
+   [HoneySupport-experimental.zip](https://github.com/mothiuset/honey-support/releases/download/honey-support-latest/HoneySupport-experimental.zip). Si no:
+   [solo HoneySupport.exe](https://github.com/mothiuset/honey-support/releases/download/honey-support-latest/HoneySupport.exe), para reemplazarlo en su carpeta `HoneySupport`.
 2. Si ya tenía una descarga anterior en Descargas, el navegador guarda la nueva como
-   `HoneyCheck-experimental (1).zip`: descomprima **esa** y reemplace la carpeta `HoneyCheck`
+   `HoneySupport-experimental (1).zip`: descomprima **esa** y reemplace la carpeta `HoneySupport`
    completa; no mezcle archivos de dos compilaciones.
-3. Abra `HoneyCheck.exe` y compare el número de compilación del menú lateral con el título de la
+3. Abra `HoneySupport.exe` y compare el número de compilación del menú lateral con el título de la
    página. Si no coincide, está abriendo otra copia.
 
 El repositorio es privado: los enlaces funcionan con una cuenta de GitHub con acceso. Por terminal:
 
 ```powershell
-gh release download honey-check-latest -R mothiuset/honey-check -p "HoneyCheck.exe*" --clobber
-Get-FileHash .\HoneyCheck.exe -Algorithm SHA256   # igual a HoneyCheck.exe.sha256
+gh release download honey-support-latest -R mothiuset/honey-support -p "HoneySupport.exe*" --clobber
+Get-FileHash .\HoneySupport.exe -Algorithm SHA256   # igual a HoneySupport.exe.sha256
 ```
 
 No está firmado: SmartScreen puede advertirlo y AppLocker o WDAC pueden bloquearlo
@@ -72,13 +72,39 @@ No está firmado: SmartScreen puede advertirlo y AppLocker o WDAC pueden bloquea
 
 Estado: **experimental**. Consulte [pruebas y compatibilidad](docs/testing.md) y
 [limitaciones](docs/limitations.md) antes de confiar en él para un equipo o una marca concretos.
+
+### Si ya usaba Honey Check
+
+Honey Support es el mismo programa con otro nombre. Los datos viven junto al ejecutable, dentro
+de la carpeta del programa (`HoneyCheck\HoneyCheck-datos`). Para conservarlos, una de dos:
+
+1. Copie el contenido del zip (`HoneySupport.exe` y `componentes`) **dentro** de la carpeta
+   `HoneyCheck` de la USB, reemplazando `componentes`. Puede borrar el `HoneyCheck.exe` viejo:
+   con los `componentes` nuevos ya no arranca.
+2. O mueva la carpeta `HoneyCheck-datos` dentro de la carpeta `HoneySupport` nueva.
+
+En los dos casos:
+
+- **Sus datos se usan donde están.** Si junto a `HoneySupport.exe` hay una carpeta
+  `HoneyCheck-datos`, Honey Support la usa tal cual (inventarios, respaldos, procesos, historial,
+  instaladores): no la renombra, no la copia y no crea otra. Solo una carpeta sin datos previos
+  recibe `HoneySupport-datos`.
+- **No abra las dos versiones a la vez.** Si Honey Check está abierto, Honey Support lo avisa y no
+  arranca encima de los mismos datos; un `HoneyCheck.exe` abierto después solo trae al frente
+  Honey Support.
+- **La primera vez hace falta el zip completo**: `componentes` cambió con el nombre. Un
+  `HoneySupport.exe` suelto, sin sus `componentes`, avisa y no arranca.
+- Las compilaciones anteriores siguen en la página de descarga
+  [`honey-check-latest`](https://github.com/mothiuset/honey-support/releases/tag/honey-check-latest):
+  no se borran ni se reemplazan.
+
 ## Uso
 
-1. Copie la carpeta `HoneyCheck` a una memoria USB y abra `HoneyCheck.exe` con doble clic.
+1. Copie la carpeta `HoneySupport` a una memoria USB y abra `HoneySupport.exe` con doble clic.
 2. Pulse **Analizar equipo** en la página que se abre.
-3. El inventario queda en `HoneyCheck-datos\equipos\<equipo>\inventarios\`, como una versión
+3. El inventario queda en `HoneySupport-datos\equipos\<equipo>\inventarios\`, como una versión
    nueva (`v0001_….json`, `v0002_….json`…); la barra de estado muestra la ruta completa.
-4. Salga desde el icono de la bandeja o con el botón **Salir de Honey Check**.
+4. Salga desde el icono de la bandeja o con el botón **Salir de Honey Support**.
 
 [Manual del técnico](docs/technician-manual.md).
 
@@ -94,9 +120,9 @@ El análisis solo lee. Los cambios ocurren únicamente desde Soporte, a pedido d
 
 ## Qué puede hacer en Soporte
 
-Antes de un cambio, Honey Check revisa el equipo y dice en una frase qué va a pasar: qué existe,
+Antes de un cambio, Honey Support revisa el equipo y dice en una frase qué va a pasar: qué existe,
 qué programa lo tiene en uso y si hace falta administrador. Un botón lo hace. Lo que necesita
-administrador pide permiso a Windows solo para esa acción, sin reiniciar Honey Check. Cada cambio
+administrador pide permiso a Windows solo para esa acción, sin reiniciar Honey Support. Cada cambio
 guarda respaldo, insiste por otra vía si la primera falla, verifica el resultado y explica cada
 error en palabras del técnico (el código de Windows queda en «Detalles técnicos»).
 
@@ -113,9 +139,9 @@ error en palabras del técnico (el código de Windows queda en «Detalles técni
 | Sistema | Eventos recientes de error; SFC y DISM (admin); punto de restauración (admin); reiniciar Windows Update (admin); programar o cancelar un reinicio; informe de batería; **Windows Update no actualiza**: servicios (tipo de inicio desde el Registro), directivas de la empresa y WSUS (solo lectura), conexión, reinicio pendiente, espacio y el código de error traducido (los de aplicaciones de la Tienda se separan); corrige solo esa causa (habilitar servicios, renovar la caché, DISM) y verifica buscando actualizaciones con la API de Windows Update; si la búsqueda falla, su código decide el arreglo siguiente; **Windows dañado**: estado del almacén de componentes en segundos, DISM solo si está dañado, SFC con avance en vivo, lo que SFC reparó o no leído del CBS.log, y si SFC no pudo, DISM y segunda pasada (admin) |
 | Registro | Navegar, buscar, exportar; crear o cambiar valores y eliminar claves o valores con respaldo `.reg`. Las claves de directivas y las del sistema no se modifican |
 | Credenciales | Listar las del Administrador de credenciales sin mostrar contraseñas; eliminar una |
-| Procesos de instalación | Plantillas (equipo recién formateado, oficina, firma digital) y procesos propios versionados: instalan desde `HoneyCheck-datos\instaladores`, comprueban programas, servicios y certificados, se detienen en los pasos manuales y se continúan después |
+| Procesos de instalación | Plantillas (equipo recién formateado, oficina, firma digital) y procesos propios versionados: instalan desde `HoneySupport-datos\instaladores`, comprueban programas, servicios y certificados, se detienen en los pasos manuales y se continúan después |
 
-Todo queda en **Historial** y en `HoneyCheck-datos\acciones` (comprimido, con un índice de versiones: al volver a una consulta se ve su último resultado, se actualiza y se compara con la anterior); los respaldos en `respaldos`.
+Todo queda en **Historial** y en `HoneySupport-datos\acciones` (comprimido, con un índice de versiones: al volver a una consulta se ve su último resultado, se actualiza y se compara con la anterior); los respaldos en `respaldos`.
 
 ## Documentación
 

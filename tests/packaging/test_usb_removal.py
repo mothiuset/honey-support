@@ -40,9 +40,13 @@ def free_drive_letter() -> str:
 @pytest.fixture
 def mounted(exe_copy_root: Path) -> Iterator[tuple[str, Path]]:
     if not EXE_ENV:
-        pytest.skip("HONEY_CHECK_EXE no está definido")
+        pytest.skip("HONEY_SUPPORT_EXE no está definido")
     folder = exe_copy_root / "contenido-usb"
-    shutil.copytree(Path(EXE_ENV).parent, folder, ignore=shutil.ignore_patterns("HoneyCheck-datos"))
+    shutil.copytree(
+        Path(EXE_ENV).parent,
+        folder,
+        ignore=shutil.ignore_patterns("HoneySupport-datos", "HoneyCheck-datos"),
+    )
     letter = free_drive_letter()
     subprocess.run([SUBST, f"{letter}:", str(folder)], check=True, capture_output=True)  # noqa: S603
     yield letter, folder
@@ -59,7 +63,7 @@ def test_unit_disappears_while_running_and_inventory_is_rescued(
     rescue.mkdir()
     temp_dir = tmp_path / "temporales"
     temp_dir.mkdir()
-    process = launch(drive / "HoneyCheck.exe", tmp_path, status_file, temp_dir)
+    process = launch(drive / "HoneySupport.exe", tmp_path, status_file, temp_dir)
     try:
         info = wait_for_file(status_file, process)
         base = f"http://127.0.0.1:{info['port']}"
@@ -100,11 +104,11 @@ def test_unit_disappears_while_running_and_inventory_is_rescued(
         code, saved = app.request("/api/pending/export", "POST", {"directory": str(rescue)})
         assert code == 200
         saved_dir = Path(saved["directory"])
-        assert saved_dir.is_relative_to(rescue / "HoneyCheck-datos")
+        assert saved_dir.is_relative_to(rescue / "HoneySupport-datos")
         assert (saved_dir / saved["fileName"]).is_file()
         _, status = app.request("/api/status")
         assert status["exportFailure"] is None
-        assert status["workspace"]["directory"] == str(rescue / "HoneyCheck-datos")
+        assert status["workspace"]["directory"] == str(rescue / "HoneySupport-datos")
 
         code, _ = app.request("/api/exit", "POST")
         assert code == 202

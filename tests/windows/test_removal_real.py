@@ -10,13 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from honey_check.infrastructure.support.removal import inspect, needs_admin
-from honey_check.infrastructure.windows.locks import (
+from honey_support.infrastructure.support.removal import inspect, needs_admin
+from honey_support.infrastructure.windows.locks import (
     close_processes_using,
     processes_using,
     running_from,
 )
-from honey_check.infrastructure.windows.process import system32_path
+from honey_support.infrastructure.windows.process import system32_path
 
 pytestmark = pytest.mark.windows_real
 

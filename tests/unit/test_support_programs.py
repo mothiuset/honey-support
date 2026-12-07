@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import pytest
 
-from honey_check.application.support.ports import UserSession
-from honey_check.infrastructure.support.tools.programs import (
+from honey_support.application.support.ports import UserSession
+from honey_support.infrastructure.support.tools.programs import (
     Leftover,
     base_name,
     count_phrase,
     packed_guid,
 )
-from honey_check.infrastructure.windows.errors import (
+from honey_support.infrastructure.windows.errors import (
     Failure,
     installer_exit,
     shell_file_operation,
     win32,
 )
-from honey_check.infrastructure.windows.session import user_registry_key
+from honey_support.infrastructure.windows.session import user_registry_key
 
 
 def test_packed_guid_matches_windows_installer() -> None:
