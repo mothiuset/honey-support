@@ -115,6 +115,11 @@ export class HttpHoneySupportGateway implements HoneySupportGateway {
       method: 'POST',
     })
   }
+  supportDiagnostic = (runId: string) =>
+    this.client.send<{ path: string; folder: string }>(
+      `/api/support/runs/${id(runId)}/diagnostic`,
+      { method: 'POST' },
+    )
   supportHistory = () => this.client.send<Run[]>('/api/support/runs')
   pickPath = async (
     kind: 'folder' | 'file',

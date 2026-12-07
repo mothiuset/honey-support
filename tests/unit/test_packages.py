@@ -135,6 +135,11 @@ class Ctx:
         self.commands.append((list(args), kwargs.get("cwd")))
         return self._answer(list(args))
 
+    def output_path(self, name: str) -> Path:
+        folder = self.env.data_root / "salidas" / "20260101T000000Z_prueba0"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder / name
+
     def info(self, text: str) -> None:
         self.log.append(text)
 
@@ -220,6 +225,8 @@ def test_a_failed_install_keeps_the_extracted_files_as_evidence(
     assert not ok
     assert "1603" in detail and "quedó en" in detail
     assert ctx.commands[0][0][:2] == [ctx.commands[0][0][0], "/i"]  # msiexec /i
+    log_at = ctx.commands[0][0].index("/l*v")  # registro detallado: lo único que explica un 1603
+    assert ctx.commands[0][0][log_at + 1].endswith("msi-setup.log")
     assert len(list((data / "preparacion").iterdir())) == 1
 
 

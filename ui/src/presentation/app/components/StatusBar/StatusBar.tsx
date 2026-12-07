@@ -1,3 +1,4 @@
+import { ActivityCenter } from '@/presentation/support/components/ActivityCenter'
 import { useElevation } from '@/presentation/shared/hooks/useElevation'
 import { useOpenFolder } from '@/presentation/shared/hooks/useOpenFolder'
 import { useStatusBar } from '../../hooks/useStatusBar'
@@ -34,6 +35,7 @@ export function StatusBar() {
           ) : null}
         </span>
       ) : null}
+      <ActivityCenter />
       {bar.task ? (
         <span className={styles.item} role="status">
           {bar.task}

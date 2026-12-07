@@ -52,6 +52,7 @@ export function createSupportUseCases({
     run: (runId) => gateway.supportRun(runId),
     cancel: (runId) => gateway.supportCancel(runId),
     stop: (runId) => gateway.supportStop(runId),
+    diagnostic: (runId) => gateway.supportDiagnostic(runId),
     history: () => gateway.supportHistory(),
     versions: (tool) => gateway.supportVersions(tool),
     changed: (runId) => gateway.supportChanged(runId),

@@ -142,8 +142,13 @@ class WindowsStepExecutor:
             provenance = f"; {packages.describe(prepared)}"
             path = prepared.entry
         args = split_command_line(str(params["args"])) if params.get("args") else []
+        msi_log: Path | None = None
         if path.suffix.lower() == ".msi":
             command = [MSIEXEC, "/i", str(path), "/qn", "/norestart", *args]
+            if not any(a.lower().startswith(("/l", "-l", "/log")) for a in args):
+                # Registro detallado de Windows Installer: lo único que explica un 1603.
+                msi_log = ctx.output_path(f"msi-{path.stem}.log")
+                command += ["/l*v", str(msi_log)]
         else:
             command = [str(path), *args]
         try:
@@ -163,6 +168,9 @@ class WindowsStepExecutor:
                 packages.discard(prepared)
             else:
                 provenance += f"; lo extraído quedó en {prepared.folder}"
+        if msi_log is not None and msi_log.is_file():
+            ctx.info(f"Registro del instalador: {msi_log}")
+            provenance += f"; registro del instalador en {msi_log}"
         return ok, f"Código de salida {output.exit_code}{reboot}{provenance}"
 
     @staticmethod

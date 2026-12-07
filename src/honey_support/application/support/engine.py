@@ -21,6 +21,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from honey_support.application.ports import CancelToken, CollectionCancelled
@@ -36,6 +37,7 @@ from honey_support.domain.support import (
 )
 
 from .context import RunContext
+from .diagnostic import write_diagnostic
 from .params import public_params, validate
 from .ports import ElevatedExecutor, ElevationDeclined, RunJournal, SupportEnvironment, Tool
 
@@ -329,6 +331,10 @@ class SupportEngine:
         active.context.request_stop()
         active.context.info("Se detendrá al terminar el paso en curso")
         return True
+
+    def export_diagnostic(self, run_id: str) -> Path:
+        """Un `.zip` con la ejecución, su registro y sus adjuntos, en `salidas/diagnosticos`."""
+        return write_diagnostic(self.load(run_id), self._environment().data_root)
 
     def history(self, limit: int = 100, tool: str | None = None) -> list[Run]:
         with self._lock:

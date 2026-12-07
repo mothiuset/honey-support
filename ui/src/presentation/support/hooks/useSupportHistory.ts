@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   cancelRun,
+  exportDiagnostic,
   stopRun,
   closeTool,
   loadSupportHistory,
@@ -19,6 +20,12 @@ export function useSupportHistory() {
   const runId = route.params.get('run')
   const history = useAppSelector(selectSupportHistory)
   const run = useAppSelector(selectSupportRun)
+  const [diagnostic, setDiagnostic] = useState<{
+    runId: string
+    text: string
+    path: string | null
+    folder: string | null
+  } | null>(null)
 
   useEffect(() => {
     void dispatch(loadSupportHistory())
@@ -37,5 +44,24 @@ export function useSupportHistory() {
     run: run && run.id === runId ? run : null,
     cancel: (id: string) => void dispatch(cancelRun(id)),
     stop: (id: string) => void dispatch(stopRun(id)),
+    diagnostic: diagnostic && diagnostic.runId === runId ? diagnostic : null,
+    exportDiagnostic: async (id: string) => {
+      try {
+        const saved = await dispatch(exportDiagnostic(id)).unwrap()
+        setDiagnostic({
+          runId: id,
+          text: saved.path.split(/[\\/]/).at(-1) ?? saved.path,
+          path: saved.path,
+          folder: saved.folder,
+        })
+      } catch {
+        setDiagnostic({
+          runId: id,
+          text: 'No se pudo guardar el diagnóstico. Revise que la carpeta de datos permita escribir.',
+          path: null,
+          folder: null,
+        })
+      }
+    },
   }
 }

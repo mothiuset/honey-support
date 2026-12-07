@@ -70,6 +70,7 @@ export interface HoneySupportGateway {
   supportCancel(runId: string): Promise<void>
   /** Detener al terminar el paso en curso (solo herramientas que lo admiten). */
   supportStop(runId: string): Promise<void>
+  supportDiagnostic(runId: string): Promise<{ path: string; folder: string }>
   supportHistory(): Promise<readonly Run[]>
   /** Versiones livianas de una herramienta (resumen, sin tablas ni gráficos). */
   supportVersions(tool: string): Promise<readonly Run[]>
