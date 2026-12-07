@@ -21,6 +21,8 @@ import winreg
 from ctypes import wintypes
 from pathlib import Path
 
+from honey_support.infrastructure.windows.locks import processes_using
+
 log = logging.getLogger(__name__)
 
 _APP_PATHS = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe"
@@ -121,17 +123,34 @@ class AppWindow:
                 return True
         return webbrowser.open(url)
 
+    def _edge_processes(self) -> set[int]:
+        """Los Edge de esta ventana: el PID anotado y quien tiene abierto el `lockfile` del perfil.
+
+        Edge reciente arranca con un lanzador que abre el navegador real y termina enseguida: el
+        PID anotado ya no existe y su árbol no alcanza al navegador. El navegador sí mantiene
+        abierto `<perfil>\\lockfile`, y Restart Manager dice qué proceso lo tiene. Solo se cuentan
+        procesos de Edge: nunca se cierra otro programa.
+        """
+        pids: set[int] = set()
+        with contextlib.suppress(OSError, ValueError):
+            pids.add(int(self._pid_file.read_text(encoding="ascii").strip()))
+        lockfile = self._profile / "lockfile"
+        if lockfile.exists():
+            try:
+                pids.update(process.pid for process in processes_using([str(lockfile)]))
+            except OSError as error:
+                log.warning("No se pudo consultar quién usa el perfil (%s)", type(error).__name__)
+        return {pid for pid in pids if _image_name(pid) == "msedge.exe"}
+
     def close(self) -> None:
-        """Cierra la ventana anotada si sigue siendo Edge (un PID puede haberse reutilizado)."""
-        try:
-            pid = int(self._pid_file.read_text(encoding="ascii").strip())
-        except (OSError, ValueError):
-            return
-        if _image_name(pid) == "msedge.exe":
+        """Cierra la ventana si sigue siendo Edge (un PID puede haberse reutilizado)."""
+        pids = self._edge_processes()
+        for pid in pids:
             _taskkill(pid, force=False)
-            deadline = time.monotonic() + _CLOSE_WAIT_S
-            while time.monotonic() < deadline and _image_name(pid) == "msedge.exe":
-                time.sleep(0.2)
+        deadline = time.monotonic() + _CLOSE_WAIT_S
+        while time.monotonic() < deadline and any(_image_name(p) == "msedge.exe" for p in pids):
+            time.sleep(0.2)
+        for pid in pids:
             if _image_name(pid) == "msedge.exe":
                 _taskkill(pid, force=True)
         with contextlib.suppress(OSError):
