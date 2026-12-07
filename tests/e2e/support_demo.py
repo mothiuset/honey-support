@@ -39,6 +39,7 @@ from honey_support.infrastructure.support.tools import (
     repair,
     updates,
 )
+from honey_support.infrastructure.support.tools.procedures import procedure_tools
 
 # Windows simulado activo (dominio con fallas); sin él, los comandos responden «correcto».
 SIMULATED: list[Any] = []
@@ -207,8 +208,9 @@ def demo_support(directory: Path) -> tuple[SupportEngine, ProcedureService]:
     devices._live = lambda: group_devices(all_nodes())  # type: ignore[method-assign]  # noqa: SLF001
     data = directory
     procedures = ProcedureService(FileProcedureStore(lambda: data))
+    catalog = {t.definition.id: t for t in ALL_TOOLS}
     engine = SupportEngine(
-        ALL_TOOLS,
+        [*ALL_TOOLS, *procedure_tools(procedures, lambda: catalog)],
         FileRunJournal(lambda: data),
         lambda: SupportEnvironment(data, SIMULATED[0] if SIMULATED else _Runner(), False, None),
         _SameProcessAdmin(),

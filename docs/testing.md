@@ -52,6 +52,8 @@ pruebas con mocks no significa que Honey Support se haya probado en un equipo de
 | Directivas: causas (hora, Registry.pol, 1096, canal seguro), bloqueo sin controlador o puertos, respaldo y renombre de Registry.pol | `test_support_policies` | Dominio simulado; Registry.pol en una carpeta temporal |
 | API de soporte con sesión, CSRF y códigos de error | `test_support_api` | Aplicación real, herramientas ficticias |
 | Procesos: versiones, espera del técnico, reanudar, reintento explícito | `test_support_parts` | Disco real |
+| Procesos: estado global, solo el paso que sigue y solo manuales como hechos, terminada sin acciones, cancelar y reanudar sin repetir, otro equipo rechazado, definición fijada | `test_procedure_states`, `test_support_ui` | Disco real, ejecutor simulado |
+| Índice de acciones: nunca leído como registro, líneas cortadas descartadas, rehecho si falta | `test_run_journal` | Disco real |
 | SNMP: codificación y decodificación de respuestas | `test_support_parts` | Paquetes construidos en la prueba |
 | Recorrido de carpetas sin seguir uniones | `test_support_parts` | Real, con unión creada por la prueba |
 | Herramientas de lectura de soporte en este equipo | `test_support_real` | Real |

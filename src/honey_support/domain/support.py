@@ -136,6 +136,8 @@ class ActionLink(Model):
     label: str
     params: dict[str, str] = Field(default_factory=dict)
     tone: Tone = Tone.NEUTRAL
+    # En una tabla, la acción se ofrece solo en las filas donde este campo es verdadero.
+    when: str | None = None
 
 
 class Check(Model):
@@ -195,6 +197,14 @@ class FileRef(Model):
     path: str
 
 
+class Outcome(Model):
+    """El veredicto en una frase cuando la herramienta lo sabe mejor que las verificaciones
+    (un proceso que espera al técnico no está «hecho» aunque nada haya fallado)."""
+
+    status: CheckStatus
+    text: str
+
+
 class ToolResult(Model):
     summary: list[Fact] = Field(default_factory=list)
     checks: list[Check] = Field(default_factory=list)
@@ -204,6 +214,7 @@ class ToolResult(Model):
     text: str | None = None
     # Lo que la verificación posterior encontró: el técnico sabe si el cambio surtió efecto.
     verified: bool | None = None
+    outcome: Outcome | None = None
 
 
 # --- Ejecución ------------------------------------------------------------------------------------

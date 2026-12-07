@@ -31,6 +31,10 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 
 ## Hecho recientemente
 
+- Procesos de instalación con estados honestos: espera al técnico, falta reiniciar, fallo,
+  cancelado y terminado (con o sin omitidos); solo se marca el paso manual que sigue y una
+  ejecución terminada no ofrece acciones. El historial ya no avisa «indice.jsonl ilegible».
+
 - **El Explorador está lento o se bloquea** y **OneDrive no sincroniza**, con diagnóstico
   compartido: ventanas que no responden y sus cadenas de espera, extensiones del Shell culpadas
   por los eventos (bloqueo reversible), índice de Windows Search medido contra el recorrido,

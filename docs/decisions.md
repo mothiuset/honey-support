@@ -299,6 +299,24 @@ servicios como «reparación del Explorador»: cada arreglo tiene su evidencia.
 - **WPR y Process Monitor:** WPR viene con Windows; Process Monitor no se redistribuye (licencia de
   Sysinternals), así que solo se usa si el técnico lo copia y está firmado por Microsoft.
 
+## Procesos de instalación: estados que no mienten
+
+Una ejecución guardada tiene un estado global calculado de sus pasos (`ProcedureRun.status`): sin
+terminar, espera al técnico, falta reiniciar, detenida por un fallo, cancelada, terminada con
+omitidos y terminada. «Ejecutando» y «Cancelando» son de la acción en curso del motor.
+
+- El técnico solo confirma pasos manuales y de reinicio, y solo el que sigue; omitir vale para
+  cualquiera y queda registrado como suyo. Así un paso automático nunca aparece hecho por una
+  marca.
+- La ejecución guarda la definición con la que empezó (también una plantilla, que no tiene
+  versión propia) y el equipo; reanudar con otra definición u otro equipo se rechaza.
+- `ToolResult.outcome` deja que una herramienta diga su veredicto cuando una cuenta de
+  verificaciones engañaría (antes, sin verificaciones, una acción de cambio se mostraba «Hecho y
+  verificado» aunque esperara al técnico). `ActionLink.when` ofrece una acción solo en las filas
+  donde vale; una ejecución terminada no ofrece ninguna.
+- El índice de acciones (`indice.jsonl`) es una caché: no se lee como registro, sus líneas
+  dañadas se descartan reescribiéndolo de una vez, y si falta se rehace desde los registros.
+
 ## Finales de línea fijos y Prettier dentro de `ui/`
 
 `.gitattributes` fija LF (salvo `.cmd`): con `core.autocrlf=true`, habitual en Windows, el clon

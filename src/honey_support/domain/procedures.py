@@ -73,6 +73,22 @@ class StepState(StrEnum):
     WAITING = "waiting"  # manual o reinicio: espera al técnico
 
 
+class ProcedureStatus(StrEnum):
+    """Estado global de una ejecución guardada. «Ejecutando» y «Cancelando» son de la acción en
+    curso (el motor de soporte), no de lo guardado."""
+
+    PENDING = "pending"  # sin empezar o a mitad, sin nada que la detenga
+    WAITING = "waiting"  # un paso manual espera al técnico
+    REBOOT_PENDING = "reboot_pending"  # un reinicio espera al técnico
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    FINISHED_WITH_SKIPS = "finished_with_skips"
+    FINISHED = "finished"  # todo hecho: comprobado por Honey Support o confirmado por el técnico
+
+
+MANUAL_KINDS = frozenset({StepKind.MANUAL, StepKind.REBOOT})
+
+
 class StepRecord(Model):
     step: str
     state: StepState = StepState.PENDING
@@ -91,9 +107,37 @@ class ProcedureRun(Model):
     updated_at: datetime
     steps: list[StepRecord]
     finished: bool = False
+    # La definición exacta con la que empezó (también si era una plantilla): reanudar nunca usa
+    # otra versión. Las ejecuciones anteriores no la traen y se resuelven por slug y versión.
+    procedure: Procedure | None = None
+    cancelled: bool = False
 
     def record(self, step_id: str) -> StepRecord:
         return next(r for r in self.steps if r.step == step_id)
+
+    def current(self) -> StepRecord | None:
+        """El primer paso sin hacer ni omitir: el único que se puede marcar."""
+        return next((r for r in self.steps if r.state not in _DONE), None)
+
+    def status(self, procedure: Procedure) -> ProcedureStatus:
+        kinds = {s.id: s.kind for s in procedure.steps}
+        if all(r.state in _DONE for r in self.steps):
+            if any(r.state is StepState.SKIPPED for r in self.steps):
+                return ProcedureStatus.FINISHED_WITH_SKIPS
+            return ProcedureStatus.FINISHED
+        if self.cancelled:
+            return ProcedureStatus.CANCELLED
+        if any(r.state is StepState.FAILED for r in self.steps):
+            return ProcedureStatus.FAILED
+        waiting = next((r for r in self.steps if r.state is StepState.WAITING), None)
+        if waiting is not None:
+            if kinds.get(waiting.step) is StepKind.REBOOT:
+                return ProcedureStatus.REBOOT_PENDING
+            return ProcedureStatus.WAITING
+        return ProcedureStatus.PENDING
+
+
+_DONE = (StepState.OK, StepState.SKIPPED)
 
 
 def _step(id: str, kind: StepKind, title: str, **params: Any) -> ProcedureStep:

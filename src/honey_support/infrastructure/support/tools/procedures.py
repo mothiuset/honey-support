@@ -13,8 +13,25 @@ from typing import Any
 from honey_support.application.support.params import validate
 from honey_support.application.support.ports import SupportEnvironment, Tool, ToolContext
 from honey_support.application.support.procedures import ProcedureService
-from honey_support.domain.procedures import Procedure, ProcedureRun, ProcedureStep, StepKind
-from honey_support.domain.support import PlanStep, Risk, Tone, ToolResult
+from honey_support.domain.procedures import (
+    MANUAL_KINDS,
+    Procedure,
+    ProcedureRun,
+    ProcedureStatus,
+    ProcedureStep,
+    StepKind,
+    StepRecord,
+    StepState,
+)
+from honey_support.domain.support import (
+    ActionLink,
+    CheckStatus,
+    Outcome,
+    PlanStep,
+    Risk,
+    Tone,
+    ToolResult,
+)
 from honey_support.infrastructure.windows.crypt32 import StoreLocation, list_certificates
 
 from ..base import Params, SupportTool, choice, col, fact, link, number, step, table, text, tool
@@ -156,91 +173,193 @@ class WindowsStepExecutor:
 
 # --- Definición como herramientas ------------------------------------------------------------------
 
-_STATE_LABELS = {
-    "pending": "Pendiente",
-    "ok": "Hecho",
-    "failed": "Falló",
-    "skipped": "Omitido",
-    "waiting": "Espera al técnico",
+_KIND_LABELS = {
+    StepKind.INSTALL: "Instalador",
+    StepKind.VERIFY_PROGRAM: "Comprobar programa",
+    StepKind.VERIFY_CERTIFICATE: "Comprobar certificado",
+    StepKind.VERIFY_SERVICE: "Comprobar servicio",
+    StepKind.VERIFY_FILE: "Comprobar archivo",
+    StepKind.TOOL: "Herramienta",
+    StepKind.COMMAND: "Programa",
+    StepKind.MANUAL: "Lo hace el técnico",
+    StepKind.REBOOT: "Reinicio (el técnico)",
+}
+
+_STATUS_TEXT = {
+    ProcedureStatus.PENDING: "Sin terminar",
+    ProcedureStatus.WAITING: "Espera al técnico",
+    ProcedureStatus.REBOOT_PENDING: "Falta reiniciar",
+    ProcedureStatus.FAILED: "Detenido por un fallo",
+    ProcedureStatus.CANCELLED: "Cancelado",
+    ProcedureStatus.FINISHED_WITH_SKIPS: "Terminado con pasos omitidos",
+    ProcedureStatus.FINISHED: "Terminado",
 }
 
 
+def _state_label(record: StepRecord, kind: StepKind) -> str:
+    if record.state is StepState.OK:
+        if record.by_technician:
+            return "Hecho (lo confirmó el técnico)"
+        return "Hecho" if kind in MANUAL_KINDS else "Hecho y comprobado"
+    if record.state is StepState.SKIPPED:
+        return "Omitido por el técnico" if record.by_technician else "Omitido (opcional que falló)"
+    return {
+        StepState.PENDING: "Pendiente",
+        StepState.FAILED: "Falló",
+        StepState.WAITING: "Espera al técnico",
+    }[record.state]
+
+
+def _outcome(procedure: Procedure, run: ProcedureRun, status: ProcedureStatus) -> Outcome:
+    total = len(run.steps)
+    done = sum(1 for r in run.steps if r.state in (StepState.OK, StepState.SKIPPED))
+    current = run.current()
+    title = next(
+        (s.title for s in procedure.steps if current and s.id == current.step), "el paso siguiente"
+    )
+    progress = f"{done} de {total} pasos."
+    if status is ProcedureStatus.FINISHED:
+        checked = sum(1 for r in run.steps if r.state is StepState.OK and not r.by_technician)
+        confirmed = total - checked
+        tail = f", {confirmed} confirmados por el técnico" if confirmed else ""
+        return Outcome(
+            status=CheckStatus.OK,
+            text=f"Terminado: {checked} comprobados por Honey Support{tail}.",
+        )
+    if status is ProcedureStatus.FINISHED_WITH_SKIPS:
+        skipped = sum(1 for r in run.steps if r.state is StepState.SKIPPED)
+        return Outcome(
+            status=CheckStatus.WARN,
+            text=f"Terminado con {skipped} omitidos: revise si hacen falta.",
+        )
+    if status is ProcedureStatus.WAITING:
+        return Outcome(
+            status=CheckStatus.WARN,
+            text=f"Espera al técnico en «{title}». {progress} Hágalo, márquelo y continúe.",
+        )
+    if status is ProcedureStatus.REBOOT_PENDING:
+        return Outcome(
+            status=CheckStatus.WARN,
+            text=f"Falta reiniciar el equipo. {progress} Después márquelo y continúe.",
+        )
+    if status is ProcedureStatus.FAILED:
+        return Outcome(
+            status=CheckStatus.FAIL,
+            text=f"Se detuvo: «{title}» falló. {progress} Corríjalo y reintente, u omítalo.",
+        )
+    if status is ProcedureStatus.CANCELLED:
+        return Outcome(
+            status=CheckStatus.SKIPPED,
+            text=f"Se canceló en «{title}». {progress} Lo hecho quedó guardado.",
+        )
+    return Outcome(status=CheckStatus.INFO, text=f"Sin terminar: {progress} Puede continuar.")
+
+
 def report(procedure: Procedure, run: ProcedureRun) -> ToolResult:
-    """Estado de la ejecución en el formato de resultado que la interfaz sabe mostrar."""
-    rows = [
-        {
-            "id": item.id,
-            "run": run.id,
-            "title": item.title,
-            "kind": item.kind.value,
-            "state": _STATE_LABELS[run.record(item.id).state.value],
-            "detail": run.record(item.id).detail or (item.help or ""),
-        }
-        for item in procedure.steps
-    ]
-    done = sum(1 for r in run.steps if r.state.value in ("ok", "skipped"))
-    waiting = any(r.state.value == "waiting" for r in run.steps)
-    failed = any(r.state.value == "failed" for r in run.steps)
-    tone = Tone.OK if run.finished else (Tone.BAD if failed else Tone.WARN)
-    if run.finished:
-        next_step = "Terminado"
-    elif waiting:
-        next_step = "Marque el paso manual y continúe"
-    elif failed:
-        next_step = "Corrija el paso que falló y reintente"
-    else:
-        next_step = "Continuar"
+    """Estado de la ejecución en el formato de resultado que la interfaz sabe mostrar.
+
+    Cada fila y el resultado ofrecen solo las acciones válidas en ese estado: nada si terminó,
+    marcar como hecho solo el paso manual que sigue, reintentar solo si algo falló.
+    """
+    status = run.status(procedure)
+    current = run.current()
+    open_run = not run.finished
+    rows = []
+    for item in procedure.steps:
+        record = run.record(item.id)
+        is_current = open_run and current is not None and current.step == item.id
+        rows.append(
+            {
+                "id": item.id,
+                "run": run.id,
+                "title": item.title,
+                "kind": _KIND_LABELS.get(item.kind, item.kind.value),
+                "state": _state_label(record, item.kind),
+                "detail": record.detail or (item.help or ""),
+                "canConfirm": is_current and item.kind in MANUAL_KINDS,
+                "canSkip": is_current,
+            }
+        )
+    done = sum(1 for r in run.steps if r.state in (StepState.OK, StepState.SKIPPED))
+    finished = status in (ProcedureStatus.FINISHED, ProcedureStatus.FINISHED_WITH_SKIPS)
+    tone = {
+        ProcedureStatus.FINISHED: Tone.OK,
+        ProcedureStatus.FAILED: Tone.BAD,
+    }.get(status, Tone.WARN)
     title = f"{procedure.name} (v{procedure.version})" if procedure.version else procedure.name
-    return ToolResult(
-        summary=[
-            fact("Proceso", title),
-            fact("Avance", f"{done} de {len(run.steps)} pasos", tone),
-            fact("Ejecución", run.id),
-            fact("Siguiente", next_step),
-        ],
-        tables=[
-            table(
-                "pasos",
-                "Pasos",
-                [
-                    col("title", "Paso"),
-                    col("state", "Estado"),
-                    col("detail", "Detalle", priority=2),
-                    col("kind", "Tipo", priority=3),
-                ],
-                rows,
-                "id",
-                actions=[
-                    link(
-                        "procedure.mark",
-                        "Marcar como hecho",
-                        Tone.OK,
-                        run="{run}",
-                        step="{id}",
-                        state="ok",
-                    ),
-                    link("procedure.mark", "Omitir", run="{run}", step="{id}", state="skip"),
-                ],
-            ),
+    tables = [
+        table(
+            "pasos",
+            "Pasos",
+            [
+                col("title", "Paso"),
+                col("state", "Estado"),
+                col("detail", "Detalle", priority=2),
+                col("kind", "Tipo", priority=3),
+            ],
+            rows,
+            "id",
+            actions=[
+                ActionLink(
+                    tool="procedure.mark",
+                    label="Marcar como hecho",
+                    tone=Tone.OK,
+                    params={"run": "{run}", "step": "{id}", "state": "ok"},
+                    when="canConfirm",
+                ),
+                ActionLink(
+                    tool="procedure.mark",
+                    label="Omitir",
+                    params={"run": "{run}", "step": "{id}", "state": "skip"},
+                    when="canSkip",
+                ),
+            ],
+        )
+    ]
+    if status in (ProcedureStatus.PENDING, ProcedureStatus.CANCELLED, ProcedureStatus.FAILED):
+        actions = []
+        if status is not ProcedureStatus.FAILED:
+            actions.append(link("procedure.run", "Continuar el proceso", run="{run}"))
+        else:
+            actions.append(
+                link(
+                    "procedure.run",
+                    "Reintentar lo que falló",
+                    Tone.WARN,
+                    run="{run}",
+                    retry_failed="yes",
+                )
+            )
+        tables.append(
             table(
                 "continuar",
                 "Continuar",
                 [col("run", "Ejecución")],
                 [{"run": run.id}],
                 "run",
-                actions=[
-                    link("procedure.run", "Continuar el proceso", run="{run}"),
-                    link(
-                        "procedure.run",
-                        "Reintentar lo que falló",
-                        Tone.WARN,
-                        run="{run}",
-                        retry_failed="yes",
-                    ),
-                ],
-            ),
+                actions=actions,
+            )
+        )
+    automatic_ok = all(
+        r.state is StepState.OK and not r.by_technician
+        for r, s in zip(run.steps, procedure.steps, strict=False)
+        if s.kind not in MANUAL_KINDS
+    )
+    return ToolResult(
+        summary=[
+            fact("Proceso", title),
+            fact("Estado", _STATUS_TEXT[status], tone),
+            fact("Avance", f"{done} de {len(run.steps)} pasos", tone),
+            fact("Ejecución", run.id),
+            fact("Equipo", run.device),
         ],
-        verified=True if run.finished else None,
+        tables=tables,
+        verified=(
+            True
+            if finished and automatic_ok
+            else (False if status is ProcedureStatus.FAILED else None)
+        ),
+        outcome=_outcome(procedure, run, status),
     )
 
 
@@ -287,12 +406,22 @@ def procedure_tools(
         else:
             procedure = service.get(params["procedure"], int(params.get("version") or 0) or None)
             run = service.begin(procedure, socket.gethostname())
-        run = service.advance(run, executor, ctx, retry_failed=params.get("retry_failed") == "yes")
+        run = service.advance(
+            run,
+            executor,
+            ctx,
+            retry_failed=params.get("retry_failed") == "yes",
+            device=socket.gethostname(),
+        )
         return report(service.procedure_of(run), run)
 
     def mark(params: Params, _ctx: ToolContext) -> ToolResult:
         run = service.mark(
-            params["run"], params["step"], params["state"] == "ok", params.get("note")
+            params["run"],
+            params["step"],
+            params["state"] == "ok",
+            params.get("note"),
+            device=socket.gethostname(),
         )
         return report(service.procedure_of(run), run)
 

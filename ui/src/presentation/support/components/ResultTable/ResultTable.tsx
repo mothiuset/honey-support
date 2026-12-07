@@ -1,5 +1,6 @@
 import {
   linkParams,
+  offeredIn,
   type ResultRow,
   type ResultTable as Table,
 } from '@/application'
@@ -69,17 +70,19 @@ export function ResultTable({ table }: { table: Table }) {
       label: 'Acciones',
       render: (row) => (
         <span className={styles.actions}>
-          {table.rowActions.map((action) => (
-            <ActionButton
-              key={`${action.tool}-${action.label}`}
-              size="small"
-              tone={buttonTone(action.tone)}
-              tool={action.tool}
-              params={linkParams(action, row)}
-            >
-              {action.label}
-            </ActionButton>
-          ))}
+          {table.rowActions
+            .filter((action) => offeredIn(action, row))
+            .map((action) => (
+              <ActionButton
+                key={`${action.tool}-${action.label}`}
+                size="small"
+                tone={buttonTone(action.tone)}
+                tool={action.tool}
+                params={linkParams(action, row)}
+              >
+                {action.label}
+              </ActionButton>
+            ))}
         </span>
       ),
     })

@@ -6,6 +6,7 @@ import {
   LinkButton,
   Notice,
   Tag,
+  type TagTone,
   Toolbar,
   type Column,
 } from '@/presentation/shared/components'
@@ -29,6 +30,26 @@ const STEP_KINDS: readonly [string, string][] = [
   ['reboot', 'Reiniciar: lo confirma el técnico'],
 ]
 
+const RUN_STATUS: Readonly<
+  Record<NonNullable<ProcedureRun['status']>, readonly [TagTone, string]>
+> = {
+  pending: ['honey', 'Sin terminar'],
+  waiting: ['honey', 'Espera al técnico'],
+  reboot_pending: ['honey', 'Falta reiniciar'],
+  failed: ['bad', 'Detenido por un fallo'],
+  cancelled: ['neutral', 'Cancelado'],
+  finished_with_skips: ['honey', 'Terminado con omitidos'],
+  finished: ['ok', 'Terminado'],
+}
+
+function runStatusTag(run: ProcedureRun): readonly [TagTone, string] {
+  if (run.status) return RUN_STATUS[run.status]
+  if (run.finished) return RUN_STATUS.finished
+  return run.steps.some((s) => s.state === 'failed')
+    ? RUN_STATUS.failed
+    : RUN_STATUS.pending
+}
+
 const runColumns: readonly Column<ProcedureRun>[] = [
   { key: 'name', label: 'Proceso', sortable: true, value: (run) => run.name },
   {
@@ -40,14 +61,10 @@ const runColumns: readonly Column<ProcedureRun>[] = [
   {
     key: 'state',
     label: 'Estado',
-    render: (run) =>
-      run.finished ? (
-        <Tag tone="ok">Terminado</Tag>
-      ) : run.steps.some((s) => s.state === 'failed') ? (
-        <Tag tone="bad">Con un paso fallido</Tag>
-      ) : (
-        <Tag tone="honey">Pendiente</Tag>
-      ),
+    render: (run) => {
+      const [tone, label] = runStatusTag(run)
+      return <Tag tone={tone}>{label}</Tag>
+    },
   },
   {
     key: 'updated',

@@ -213,6 +213,13 @@ las anteriores se conservan.
 - Un paso obligatorio que falla detiene el proceso; corrija la causa y use **Reintentar lo que
   falló**. Un paso opcional que falla queda omitido con su motivo.
 - Las ejecuciones pendientes aparecen abajo con **Continuar**, aunque haya reiniciado el equipo.
+- Solo se marca el paso que sigue, y **Marcar como hecho** solo existe en los pasos manuales y de
+  reinicio: un paso automático se cumple ejecutándolo. **Omitir** sirve para cualquiera y queda
+  dicho que lo omitió usted. El resultado distingue lo comprobado por Honey Support de lo que
+  usted confirmó, y un proceso que espera al técnico nunca dice «hecho».
+- Una ejecución terminada ya no ofrece acciones. Una cancelada guarda lo hecho y el paso
+  interrumpido avisa que pudo quedar a medias. Una ejecución solo continúa en el equipo donde
+  empezó y con la misma definición, aunque después guarde otra versión.
 
 ## Tratamiento de los archivos
 
