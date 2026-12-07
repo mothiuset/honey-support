@@ -92,7 +92,7 @@ def kill_tree(process: subprocess.Popen[bytes]) -> None:
     """Cierra el proceso y cualquier hijo, para no dejar huérfanos entre pruebas."""
     if process.poll() is None:
         subprocess.run(  # noqa: S603
-            [r"C:\Windows\System32	askkill.exe", "/PID", str(process.pid), "/T", "/F"],
+            [r"C:\Windows\System32\taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
             capture_output=True,
             check=False,
         )
