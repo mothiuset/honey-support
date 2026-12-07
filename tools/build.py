@@ -114,6 +114,8 @@ def write_checksums(folder: Path) -> None:
 
 def write_zip(folder: Path, target: Path) -> None:
     """La carpeta portable completa, lista para descomprimir en la USB."""
+    # En un clon recién hecho `dist\` todavía no existe (la carpeta portable se arma después).
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.unlink(missing_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(folder.rglob("*")):
