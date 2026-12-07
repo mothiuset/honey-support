@@ -16,6 +16,7 @@ from typing import Any
 from honey_support.application.support.params import validate
 from honey_support.application.support.ports import SupportEnvironment, Tool, ToolContext
 from honey_support.application.support.procedures import ProcedureService
+from honey_support.domain.installer_profiles import IF_INSTALLED, installed_decision
 from honey_support.domain.packages import EntryChoiceError, choose_entry, review
 from honey_support.domain.preflight import ARCH_LABELS, normalized_machine, pe_machine, runs_on
 from honey_support.domain.procedures import (
@@ -57,6 +58,7 @@ from ..base import (
 )
 from ..runner import tool_path
 from ..winops import service_state, split_command_line
+from .discover import discover
 
 MSIEXEC = tool_path("msiexec.exe")
 _OK_EXIT = (0, 1641, 3010)
@@ -128,6 +130,19 @@ class WindowsStepExecutor:
         path = self._installer(ctx.env, str(params.get("file") or ""))
         if not path.is_file():
             return False, f"No está el instalador {path}"
+        policy = str(params.get("if_installed") or "install")
+        detect = str(params.get("detect") or "").lower()
+        if policy != "install" and detect:
+            found = [
+                (f"{n} {v}".strip(), version_tuple(v))
+                for n, v in installed_programs()
+                if detect in n.lower()
+            ]
+            minimum = version_tuple(str(params.get("min_version") or ""))
+            skipped = installed_decision(policy, found, minimum)
+            if skipped is not None:
+                ctx.info(skipped[1])
+                return True, skipped[1]
         prepared = None
         provenance = ""
         if packages.is_package(path):
@@ -161,7 +176,10 @@ class WindowsStepExecutor:
                     packages.blocked_message(path.name, reason)
                 ) from error
             raise
-        ok = output.exit_code in _OK_EXIT
+        extra = params.get("ok_codes") or []
+        ok = output.exit_code in _OK_EXIT or output.exit_code in {
+            int(c) for c in extra if str(c).lstrip("-").isdigit()
+        }
         reboot = " (requiere reiniciar)" if output.exit_code in (1641, 3010) else ""
         if prepared is not None:
             if ok:
@@ -545,6 +563,20 @@ def preflight(
         params = item.params
         if item.kind is StepKind.INSTALL:
             needs_admin = True  # un instalador escribe en Program Files y en HKLM
+            policy = str(params.get("if_installed") or "install")
+            if policy not in IF_INSTALLED:
+                flag(item, CheckStatus.FAIL, f"«if_installed» debe ser {', '.join(IF_INSTALLED)}")
+                continue
+            if policy != "install" and not params.get("detect"):
+                flag(
+                    item,
+                    CheckStatus.FAIL,
+                    "Con «if_installed» hace falta «detect»: el nombre del programa instalado",
+                )
+                continue
+            if policy == "update" and not params.get("min_version"):
+                flag(item, CheckStatus.FAIL, "Con «update» hace falta «min_version»")
+                continue
             try:
                 path = WindowsStepExecutor._installer(env, str(params.get("file") or ""))  # noqa: SLF001
             except ValueError as error:
@@ -705,6 +737,32 @@ def procedure_tools(
         return report(service.procedure_of(run), run)
 
     return [
+        SupportTool(
+            tool(
+                "procedure.discover",
+                "Procesos de instalación",
+                "Buscar instaladores",
+                "Recorre la carpeta de instaladores (o una subcarpeta) y propone un paso por "
+                "instalador: tecnología, argumentos silenciosos documentados, transformaciones MST "
+                "y Office Deployment Tool con su XML. No ejecuta nada.",
+                Risk.READ,
+                params=[
+                    text(
+                        "folder",
+                        "Subcarpeta de HoneySupport-datos\\instaladores (vacío: toda)",
+                        pattern=r"[^:*?\"<>|]{0,200}",
+                    ),
+                ],
+            ),
+            lambda p, _e: [
+                step(
+                    "Recorrer "
+                    + (f"instaladores\\{p['folder']}" if p.get("folder") else "instaladores")
+                    + " y leer la cabecera de cada instalador"
+                )
+            ],
+            discover,
+        ),
         SupportTool(
             tool(
                 "procedure.package",

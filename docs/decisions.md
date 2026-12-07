@@ -364,6 +364,15 @@ prohíbe escribir directivas.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
 
+## Buscar instaladores y perfiles (PF-008)
+
+La tecnología de un `.exe` sale de marcas en sus primeros 4 MB (`domain/installer_profiles.py`),
+nunca de ejecutarlo. Los argumentos por tecnología son los documentados y se presentan como
+sugerencia que el técnico confirma: un instalador puede cambiar los suyos. El XML de Office se lee
+con el analizador estándar solo si no declara DOCTYPE ni entidades y mide hasta 256 KB. «Ya
+instalado» se decide con lo registrado para desinstalar (nunca `Win32_Product`) y una política
+explícita en el paso (`install`, `skip`, `update`); sin política, se instala como siempre.
+
 ## Centro de actividad y diagnóstico (PF-006)
 
 El panel usa `/api/support/runs` y las ejecuciones que la pantalla ya sigue; consulta cada 2 s solo
