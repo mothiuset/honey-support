@@ -349,9 +349,8 @@ omitidos y terminada. «Ejecutando» y «Cancelando» son de la acción en curso
 
 ## Restricciones de Windows Update: diagnosticar, no editar (propuesta, entrega 1)
 
-Se implementa solo la primera entrega de la propuesta de Windows Update. La edición de directivas
-locales (entrega 3) sigue fuera: exige una decisión explícita que hoy no existe, y AGENTS.md
-prohíbe escribir directivas.
+Se implementa solo la primera entrega de la propuesta de Windows Update. (Reemplazado en parte:
+la edición de la directiva local se aprobó después; ver «Directiva local de Windows Update».)
 
 - Catálogo cerrado en `domain/update_policies.py` con el significado de cada valor. «No
   configurada» (no existe) y «deshabilitada» (0) se distinguen; un 0 no se muestra como
@@ -363,6 +362,27 @@ prohíbe escribir directivas.
 - Sin `gpresult` ni RSoP por texto: dependen del idioma y de la conexión al dominio.
 - «Windows Update no actualiza» trata la restricción como causa administrativa: no la rodea ni
   propone caché o DISM por ella; los códigos 0x8024002E y 0x80240025 se explican así.
+
+## Directiva local de Windows Update: excepción acotada (entrega 3)
+
+Aprobada por el responsable del proyecto el 2026-12-07 como excepción a «nunca escribir
+directivas», y solo así:
+
+- Solo `wupolicy_write.py`, solo `WindowsUpdate` y `WindowsUpdate\AU` de equipo
+  (`WRITABLE_KEYS`), solo valores del catálogo. Quitar («no configurada») vale para todos; fijar
+  un número, solo para los que no exigen otros valores a la vez (servidor, fechas de pausa,
+  versión objetivo se pueden quitar, no fijar).
+- Se escribe como Windows: la entrada del `Registry.pol` local (el resto del archivo, en su orden),
+  el valor efectivo en el Registro y la versión de equipo en `gpt.ini`, y después
+  `gpupdate /target:computer /force`. Así la directiva local y el valor efectivo no se
+  contradicen y el siguiente ciclo de directivas no la revierte.
+- Se niega si la gobierna una GPO de dominio (aunque su valor no restrinja) o MDM, si su origen
+  es desconocido o si alguna fuente no se pudo leer: sin saber de dónde viene, no se cambia.
+- Antes de escribir: copias de `Registry.pol` y `gpt.ini` en `respaldos` (comprobadas), y el
+  registro del cambio con la entrada y el valor anteriores exactos. Justo antes de escribir se
+  relee el archivo; si cambió desde la revisión, no se escribe. «Revertir» restaura solo si la
+  entrada sigue como la dejó el cambio.
+- Pruebas solo simuladas; la validación real queda pendiente en un equipo de laboratorio.
 
 ## Restricciones de Windows Update: pedir, no rodear (entrega 2)
 

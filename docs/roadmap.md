@@ -40,7 +40,8 @@ programa en uso) se listan en [pruebas](testing.md#validaciones-pendientes).
 - **Restricciones de Windows Update**: cada directiva, qué hace y de dónde viene (GPO de dominio,
   local, MDM o desconocido), sin cambiar ninguna; el solucionador no propone caché ni DISM cuando
   la causa es administrativa. Para lo de dominio o MDM, una solicitud de excepción para el
-  administrador y aviso cuando la revisión quedó atrás.
+  administrador y aviso cuando la revisión quedó atrás; lo que viene solo de la directiva local
+  se puede quitar y revertir (validación real pendiente en un equipo de laboratorio).
 - Paquetes `.zip` y `.7z` autorizados en los procesos: revisión sin extraer, extracción segura,
   firma del instalador, cuarentena o bloqueo detectados sin sortearlos.
 - Procesos de instalación con estados honestos: espera al técnico, falta reiniciar, fallo,

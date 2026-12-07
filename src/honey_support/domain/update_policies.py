@@ -451,3 +451,147 @@ def access_restricted(found: Iterable[Restriction]) -> bool:
 
 def automatic_disabled(found: Iterable[Restriction]) -> bool:
     return any(r.name == "NoAutoUpdate" for r in found)
+
+
+# --- Directiva local: escritura acotada (entrega 3) ----------------------------------------------
+#
+# Excepción aprobada: solo valores de este catálogo, en el ámbito equipo, en la directiva LOCAL.
+# Nunca dominio ni MDM, nunca otra clave de directivas. Estas funciones son puras: arman el
+# Registry.pol y el gpt.ini nuevos; escribirlos es cosa del adaptador (wupolicy_write.py).
+
+REG_DWORD = 4
+REGISTRY_CSE = "{35378EAC-683F-11D2-A89A-00C04FBBCFA2}"
+REGISTRY_TOOL = "{D02B1F72-3407-48AE-BA88-E8213C6761F1}"
+WRITABLE_KEYS = (MACHINE_KEY, AU_KEY)
+# Valores que no son un número o que exigen otros a la vez (servidor, fechas, versión objetivo):
+# se pueden quitar, no fijar.
+_REMOVE_ONLY = {
+    "UseWUServer",
+    "PauseFeatureUpdatesStartTime",
+    "PauseQualityUpdatesStartTime",
+    "TargetReleaseVersion",
+}
+
+
+def editable(key: str, name: str) -> PolicyDef | None:
+    """La definición si esta directiva se puede editar localmente; None si no es del catálogo
+    o no es del ámbito equipo."""
+    if key not in WRITABLE_KEYS:
+        return None
+    return next((d for d in CATALOG if d.key == key and d.name == name), None)
+
+
+def settable(definition: PolicyDef) -> bool:
+    return definition.name not in _REMOVE_ONLY
+
+
+def find_machine_policy(name: str) -> PolicyDef | None:
+    return next((d for d in CATALOG if d.name == name and d.key in WRITABLE_KEYS), None)
+
+
+def _same(entry: PolEntry, key: str, name: str) -> bool:
+    target = name.casefold()
+    return entry.key.casefold() == key.casefold() and entry.name.casefold() in (
+        target,
+        f"**del.{target}",
+    )
+
+
+def entry_of(entries: Iterable[PolEntry], key: str, name: str) -> PolEntry | None:
+    return next((e for e in entries if _same(e, key, name)), None)
+
+
+def dword_entry(key: str, name: str, value: int) -> PolEntry:
+    if not 0 <= value <= 0xFFFFFFFF:
+        raise ValueError("El valor debe ser un número entre 0 y 4294967295")
+    return PolEntry(key, name, REG_DWORD, struct.pack("<I", value))
+
+
+def with_entry(
+    entries: Iterable[PolEntry], key: str, name: str, replacement: PolEntry | None
+) -> list[PolEntry]:
+    """Las mismas entradas, con la de esa clave y valor reemplazada (o quitada si es None);
+    el resto, en su orden y sin tocar."""
+    result: list[PolEntry] = []
+    placed = False
+    for entry in entries:
+        if _same(entry, key, name):
+            if replacement is not None and not placed:
+                result.append(replacement)
+                placed = True
+            continue
+        result.append(entry)
+    if replacement is not None and not placed:
+        result.append(replacement)
+    return result
+
+
+def serialize_pol(entries: Iterable[PolEntry]) -> bytes:
+    """El formato que lee `parse_pol`: cabecera PReg y, por entrada,
+    `[clave, nulo, «;», valor, nulo, «;», tipo, «;», tamaño, «;», datos]`."""
+    out = bytearray(POL_HEADER)
+    semicolon = ";".encode("utf-16-le")
+    for entry in entries:
+        out += "[".encode("utf-16-le")
+        out += (entry.key + "\0").encode("utf-16-le") + semicolon
+        out += (entry.name + "\0").encode("utf-16-le") + semicolon
+        out += struct.pack("<I", entry.type) + semicolon
+        out += struct.pack("<I", len(entry.data)) + semicolon
+        out += entry.data
+        out += "]".encode("utf-16-le")
+    return bytes(out)
+
+
+def bump_gpt(text: str | None) -> str:
+    """`gpt.ini` con la versión de equipo +1 (16 bits bajos) y la extensión de Registro
+    declarada, para que Windows vuelva a aplicar la directiva local. Lo demás se conserva."""
+    lines = (text or "[General]\r\n").splitlines()
+    if not any(line.strip().casefold() == "[general]" for line in lines):
+        lines.insert(0, "[General]")
+    version_at = next(
+        (
+            i
+            for i, line in enumerate(lines)
+            if line.split("=", 1)[0].strip().casefold() == "version"
+        ),
+        None,
+    )
+    current = 0
+    if version_at is not None:
+        try:
+            current = int(lines[version_at].split("=", 1)[1].strip())
+        except (IndexError, ValueError):
+            current = 0
+    user, machine = current >> 16, current & 0xFFFF
+    bumped = (user << 16) | ((machine + 1) & 0xFFFF or 1)
+    if version_at is None:
+        lines.append(f"Version={bumped}")
+    else:
+        lines[version_at] = f"Version={bumped}"
+    pair = f"[{REGISTRY_CSE}{REGISTRY_TOOL}]"
+    names_at = next(
+        (
+            i
+            for i, line in enumerate(lines)
+            if line.split("=", 1)[0].strip().casefold() == "gpcmachineextensionnames"
+        ),
+        None,
+    )
+    if names_at is None:
+        general = next(i for i, line in enumerate(lines) if line.strip().casefold() == "[general]")
+        lines.insert(general + 1, f"gPCMachineExtensionNames={pair}")
+    elif REGISTRY_CSE.casefold() not in lines[names_at].casefold():
+        name, value = lines[names_at].split("=", 1)
+        lines[names_at] = f"{name}={pair}{value.strip()}"
+    return "\r\n".join(lines) + "\r\n"
+
+
+def gpt_version(text: str | None) -> int:
+    for line in (text or "").splitlines():
+        name, _, value = line.partition("=")
+        if name.strip().casefold() == "version":
+            try:
+                return int(value.strip())
+            except ValueError:
+                return 0
+    return 0
