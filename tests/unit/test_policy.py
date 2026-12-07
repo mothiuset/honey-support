@@ -37,6 +37,8 @@ SUPPORT_FILES = {
     # Traduce códigos de SHFileOperation y de instaladores; cierra procesos (Restart Manager).
     SRC / "infrastructure" / "windows" / "errors.py",
     SRC / "infrastructure" / "windows" / "locks.py",
+    # Abre OneDrive o el Explorador aparte y reinicia el Explorador (Restart Manager).
+    SRC / "infrastructure" / "windows" / "launcher.py",
 }
 
 
